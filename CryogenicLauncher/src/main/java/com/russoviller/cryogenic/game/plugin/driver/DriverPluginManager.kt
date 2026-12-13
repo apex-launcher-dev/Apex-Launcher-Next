@@ -183,12 +183,26 @@ object DriverPluginManager: ApkPluginManager() {
     }
 
     fun getDriver(driverId: String): Driver =
-        driverList.find { it.id == driverId } ?: driverList[0]
+        driverList.find { it.id == driverId }
+            ?: driverList.firstOrNull()
+            ?: Driver(
+                id = AllSettings.vulkanDriver.defaultValue,
+                appName = "",
+                appVersion = "",
+                name = "Turnip",
+                path = "",
+                isLauncher = true,
+                libraryName = DEFAULT_DRIVER_LIB,
+                gpu = DriverGpu.ADRENO
+            )
 
     fun hasPanvkDriver(): Boolean = driverList.any { it.isPanvk }
 
     fun hasBuiltInPanvk(context: Context): Boolean =
-        File(context.applicationInfo.nativeLibraryDir, DEFAULT_PANVK_DRIVER_LIB).isFile
+        context.applicationInfo.nativeLibraryDir
+            ?.takeIf { it.isNotBlank() }
+            ?.let { File(it, DEFAULT_PANVK_DRIVER_LIB).isFile }
+            ?: false
 
     fun defaultDriverIdForGpu(
         gpuInfo: GpuInfo = GpuDetector.detectGpu(),
@@ -205,7 +219,7 @@ object DriverPluginManager: ApkPluginManager() {
      */
     fun initDriver(context: Context) {
         driverList.clear()
-        val nativeLibDir = context.applicationInfo.nativeLibraryDir
+        val nativeLibDir = context.applicationInfo.nativeLibraryDir.orEmpty()
         driverList.add(
             Driver(
                 id = AllSettings.vulkanDriver.defaultValue,
@@ -218,7 +232,7 @@ object DriverPluginManager: ApkPluginManager() {
                 gpu = DriverGpu.ADRENO
             )
         )
-        if (File(nativeLibDir, DEFAULT_PANVK_DRIVER_LIB).isFile) {
+        if (nativeLibDir.isNotBlank() && File(nativeLibDir, DEFAULT_PANVK_DRIVER_LIB).isFile) {
             driverList.add(
                 Driver(
                     id = DEFAULT_PANVK_DRIVER_ID,

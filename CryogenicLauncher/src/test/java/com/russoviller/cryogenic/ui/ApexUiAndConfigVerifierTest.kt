@@ -7,10 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -19,6 +20,7 @@ import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.game.plugin.driver.DEFAULT_PANVK_DRIVER_ID
 import com.russoviller.cryogenic.game.plugin.driver.DriverPluginManager
 import com.russoviller.cryogenic.legal.CryoLicenseCard
+import com.russoviller.cryogenic.path.PathManager
 import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.setting.findBestRAMAllocation
 import com.russoviller.cryogenic.ui.components.CryoAnimatedLogo
@@ -39,22 +41,40 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Automated UI + GPU Logic Verifier: renders key Apex branding & GPU diagnostic composables
  * across compact/phone/tablet widths and verifies GPU parsing, RAM advisor, and update versioning.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class, shadows = [ShadowMMKV::class], instrumentedPackages = ["com.tencent.mmkv"])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(
+    sdk = [34],
+    application = Application::class,
+    qualifiers = "w800dp-h450dp-land-xhdpi",
+    shadows = [ShadowMMKV::class],
+    instrumentedPackages = ["com.tencent.mmkv"]
+)
 class ApexUiAndConfigVerifierTest {
     @get:Rule
     val composeRule = createComposeRule()
 
     @Test
     fun rendersApexBrandingAndDiagnosticsAcrossScreenWidthsWithoutCrash() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        ctx.applicationInfo.nativeLibraryDir = ctx.filesDir.absolutePath
+        PathManager.refreshPaths(ctx)
+        DriverPluginManager.initDriver(ctx)
+
+        composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
-                Column(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                ) {
                     listOf(320.dp, 640.dp, 1024.dp).forEach { targetWidth ->
                         Box(modifier = Modifier.width(targetWidth)) {
                             Column {
@@ -70,7 +90,10 @@ class ApexUiAndConfigVerifierTest {
                 }
             }
         }
-        composeRule.waitForIdle()
+        repeat(3) {
+            composeRule.mainClock.advanceTimeBy(150L)
+            composeRule.waitForIdle()
+        }
     }
 
     @Test

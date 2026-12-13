@@ -100,7 +100,9 @@ fun GpuDiagnosticsCard(
             val vulkan = runCatching {
                 val probeCacheDir = File(context.cacheDir, "vulkan_probe").apply { mkdirs() }
                 if (useCustomDriver) {
-                    val searchPath = driver.effectiveSearchPath(PathManager.DIR_NATIVE_LIB)
+                    val nativeDir = runCatching { PathManager.DIR_NATIVE_LIB }
+                        .getOrDefault(context.applicationInfo.nativeLibraryDir.orEmpty())
+                    val searchPath = driver.effectiveSearchPath(nativeDir)
                     val libName = driver.libraryName.takeIf { it.isNotBlank() }
                     VulkanChecker.checkCapabilities(
                         useCustomDriver = true,
