@@ -66,27 +66,35 @@ Java_com_russoviller_cryogenic_utils_device_VulkanChecker_nativeSetLogCallback(
 
 #define LOAD_VK_FUNC(name) PFN_##name p##name = (PFN_##name)dlsym(vulkan_handle, #name)
 
-void *loadTurnipVulkan(const char *driver_path, const char *native_dir, const char *cache_dir);
+void *loadCustomVulkan(const char *driver_lib, const char *native_dir, const char *cache_dir, const char *gpu_family);
+const char *getCustomDriverError(void);
 
 JNIEXPORT jobject JNICALL
 Java_com_russoviller_cryogenic_utils_device_VulkanChecker_nativeCheckVulkan(
         JNIEnv *env,
         jclass clazz,
-        jstring jDriverPath,
+        jboolean jUseCustomDriver,
         jstring jNativeDir,
+        jstring jDriverLib,
+        jstring jDriverGpu,
         jstring jCacheDir
 ) {
     (void) clazz;
 
-    const char *driverPath = jDriverPath ? (*env)->GetStringUTFChars(env, jDriverPath, NULL) : NULL;
-    const char *nativeDir  = jNativeDir  ? (*env)->GetStringUTFChars(env, jNativeDir, NULL) : NULL;
-    const char *cacheDir   = jCacheDir   ? (*env)->GetStringUTFChars(env, jCacheDir, NULL) : NULL;
+    const char *nativeDir = jNativeDir ? (*env)->GetStringUTFChars(env, jNativeDir, NULL) : NULL;
+    const char *driverLib = jDriverLib ? (*env)->GetStringUTFChars(env, jDriverLib, NULL) : NULL;
+    const char *driverGpu = jDriverGpu ? (*env)->GetStringUTFChars(env, jDriverGpu, NULL) : NULL;
+    const char *cacheDir  = jCacheDir  ? (*env)->GetStringUTFChars(env, jCacheDir, NULL) : NULL;
 
     void *vulkan_handle = NULL;
     int customDriver = 0;
-    if (nativeDir && cacheDir) {
-#ifdef ADRENO_POSSIBLE
-        vulkan_handle = loadTurnipVulkan(driverPath, nativeDir, cacheDir);
+    if (jUseCustomDriver == JNI_TRUE && nativeDir && cacheDir) {
+#ifdef CUSTOM_VKDRIVER_POSSIBLE
+        if ((driverGpu && strcmp(driverGpu, "mali") == 0) ||
+            (driverLib && strstr(driverLib, "panfrost") != NULL)) {
+            setenv("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER", "1", 1);
+        }
+        vulkan_handle = loadCustomVulkan(driverLib, nativeDir, cacheDir, driverGpu);
         customDriver = vulkan_handle != NULL;
 #endif
     }
@@ -94,19 +102,31 @@ Java_com_russoviller_cryogenic_utils_device_VulkanChecker_nativeCheckVulkan(
         vulkan_handle = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);
     }
 
-    if (driverPath) (*env)->ReleaseStringUTFChars(env, jDriverPath, driverPath);
-    if (nativeDir)  (*env)->ReleaseStringUTFChars(env, jNativeDir, nativeDir);
-    if (cacheDir)   (*env)->ReleaseStringUTFChars(env, jCacheDir, cacheDir);
-
     if (!vulkan_handle) {
         LOG_E("Failed to load Vulkan library.");
+        if (nativeDir) (*env)->ReleaseStringUTFChars(env, jNativeDir, nativeDir);
+        if (driverLib) (*env)->ReleaseStringUTFChars(env, jDriverLib, driverLib);
+        if (driverGpu) (*env)->ReleaseStringUTFChars(env, jDriverGpu, driverGpu);
+        if (cacheDir)  (*env)->ReleaseStringUTFChars(env, jCacheDir, cacheDir);
         return NULL;
     }
 
-    LOG_I("Vulkan library loaded: %s", customDriver ? "custom driver (Turnip)" : "system loader");
-    if (nativeDir && cacheDir && !customDriver) {
-        LOG_W("Custom driver was requested but failed to load; using the system loader instead.");
+    if (customDriver) {
+        LOG_I("Vulkan library loaded: custom driver (%s)",
+              driverLib && *driverLib ? driverLib : "libvulkan_freedreno.so");
+    } else {
+        LOG_I("Vulkan library loaded: system loader");
+        if (jUseCustomDriver == JNI_TRUE) {
+            const char *reason = (nativeDir && cacheDir) ? getCustomDriverError() : NULL;
+            LOG_W("Custom driver was not used, falling back to the system loader: %s",
+                  (reason && *reason) ? reason : "unknown reason");
+        }
     }
+
+    if (nativeDir) (*env)->ReleaseStringUTFChars(env, jNativeDir, nativeDir);
+    if (driverLib) (*env)->ReleaseStringUTFChars(env, jDriverLib, driverLib);
+    if (driverGpu) (*env)->ReleaseStringUTFChars(env, jDriverGpu, driverGpu);
+    if (cacheDir)  (*env)->ReleaseStringUTFChars(env, jCacheDir, cacheDir);
 
     LOAD_VK_FUNC(vkGetInstanceProcAddr);
     LOAD_VK_FUNC(vkEnumerateInstanceVersion);
@@ -159,7 +179,7 @@ Java_com_russoviller_cryogenic_utils_device_VulkanChecker_nativeCheckVulkan(
     // 创建 VkInstance
     VkApplicationInfo appInfo = {
             .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
-            .pApplicationName = "CryogenicLauncher",
+            .pApplicationName = "ApexLauncher",
             .applicationVersion = VK_MAKE_VERSION(1, 0, 0),
             .apiVersion = VK_MAKE_VERSION(
                     VK_API_VERSION_MAJOR(instanceApiVersion),
@@ -235,9 +255,17 @@ Java_com_russoviller_cryogenic_utils_device_VulkanChecker_nativeCheckVulkan(
      * 避免盲取第一个设备读到低版本实现 */
     VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
     uint32_t deviceApiVersion = VK_API_VERSION_1_0;
+    uint32_t selectedVendorId = 0;
+    uint32_t selectedDriverVersion = 0;
+    char selectedDeviceName[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
+    selectedDeviceName[0] = '\0';
     const char *versionVia = "vkGetPhysicalDeviceProperties";
     for (uint32_t i = 0; i < deviceCount; i++) {
         uint32_t apiVersion = VK_API_VERSION_1_0;
+        uint32_t vendorId = 0;
+        uint32_t driverVersion = 0;
+        char deviceName[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
+        deviceName[0] = '\0';
         const char *via = "vkGetPhysicalDeviceProperties";
         if (pvkGetPhysicalDeviceProperties2) {
             VkPhysicalDeviceProperties2 props2 = {
@@ -246,15 +274,23 @@ Java_com_russoviller_cryogenic_utils_device_VulkanChecker_nativeCheckVulkan(
             };
             pvkGetPhysicalDeviceProperties2(devices[i], &props2);
             apiVersion = props2.properties.apiVersion;
+            vendorId = props2.properties.vendorID;
+            driverVersion = props2.properties.driverVersion;
+            snprintf(deviceName, sizeof(deviceName), "%s", props2.properties.deviceName);
             via = "vkGetPhysicalDeviceProperties2";
         } else {
             VkPhysicalDeviceProperties props;
             pvkGetPhysicalDeviceProperties(devices[i], &props);
             apiVersion = props.apiVersion;
+            vendorId = props.vendorID;
+            driverVersion = props.driverVersion;
+            snprintf(deviceName, sizeof(deviceName), "%s", props.deviceName);
         }
 
-        LOG_I("Physical device %u reports Vulkan %u.%u.%u (via %s)",
+        LOG_I("Physical device %u (%s, vendor=0x%04x) reports Vulkan %u.%u.%u (via %s)",
               (unsigned int) i,
+              deviceName,
+              (unsigned int) vendorId,
               (unsigned int) VK_API_VERSION_MAJOR(apiVersion),
               (unsigned int) VK_API_VERSION_MINOR(apiVersion),
               (unsigned int) VK_API_VERSION_PATCH(apiVersion),
@@ -263,6 +299,9 @@ Java_com_russoviller_cryogenic_utils_device_VulkanChecker_nativeCheckVulkan(
         if (physicalDevice == VK_NULL_HANDLE || apiVersion > deviceApiVersion) {
             physicalDevice = devices[i];
             deviceApiVersion = apiVersion;
+            selectedVendorId = vendorId;
+            selectedDriverVersion = driverVersion;
+            snprintf(selectedDeviceName, sizeof(selectedDeviceName), "%s", deviceName);
             versionVia = via;
         }
     }
@@ -416,18 +455,34 @@ Java_com_russoviller_cryogenic_utils_device_VulkanChecker_nativeCheckVulkan(
     PUT_FEAT("vertexAttributeInstanceRateDivisor", vertexAttributeInstanceRateDivisor);
 #undef PUT_FEAT
 
+    // Sanitize device name to pure ASCII before passing to NewStringUTF
+    for (size_t idx = 0; idx < sizeof(selectedDeviceName) && selectedDeviceName[idx] != '\0'; idx++) {
+        unsigned char c = (unsigned char) selectedDeviceName[idx];
+        if (c < 0x20 || c > 0x7E) {
+            selectedDeviceName[idx] = '?';
+        }
+    }
+
     jclass capClass = (*env)->FindClass(env, "com/russoviller/cryogenic/utils/device/VulkanCapabilities");
-    jmethodID capInit = (*env)->GetMethodID(env, capClass, "<init>", "(IIILjava/util/List;Ljava/util/Map;)V");
+    jmethodID capInit = (*env)->GetMethodID(env, capClass, "<init>", "(IIILjava/util/List;Ljava/util/Map;Ljava/lang/String;IIZ)V");
 
     jint major = (jint) VK_API_VERSION_MAJOR(deviceApiVersion);
     jint minor = (jint) VK_API_VERSION_MINOR(deviceApiVersion);
     jint patch = (jint) VK_API_VERSION_PATCH(deviceApiVersion);
+    jstring jDeviceName = (*env)->NewStringUTF(env, selectedDeviceName);
 
-    LOG_I("Final device Vulkan version: %d.%d.%d", major, minor, patch);
+    LOG_I("Final device Vulkan version: %d.%d.%d (%s)", major, minor, patch, selectedDeviceName);
 
-    jobject result = (*env)->NewObject(env, capClass, capInit,
-                                       major, minor, patch,
-                                       extensionsList, featuresMap);
+    jobject result = NULL;
+    if (!(*env)->ExceptionCheck(env) && capInit != NULL && jDeviceName != NULL) {
+        result = (*env)->NewObject(env, capClass, capInit,
+                                   major, minor, patch,
+                                   extensionsList, featuresMap,
+                                   jDeviceName, (jint) selectedVendorId, (jint) selectedDriverVersion,
+                                   (jboolean) customDriver);
+    }
+
+    if (jDeviceName) (*env)->DeleteLocalRef(env, jDeviceName);
 
     (*env)->DeleteLocalRef(env, listClass);
     (*env)->DeleteLocalRef(env, mapClass);

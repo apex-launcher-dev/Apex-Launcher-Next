@@ -75,12 +75,18 @@ gl_render_window_t* gl_init_context(gl_render_window_t *share) {
                     };
     EGLint num_configs = 0;
 
-    if (eglChooseConfig_p(g_EglDisplay, egl_attributes, NULL, 0, &num_configs) != EGL_TRUE)
+    if (eglChooseConfig_p(g_EglDisplay, egl_attributes, NULL, 0, &num_configs) != EGL_TRUE || num_configs == 0)
     {
-        __android_log_print(ANDROID_LOG_ERROR, g_LogTag, "eglChooseConfig_p() failed: %04x",
-                            eglGetError_p());
-        free(bundle);
-        return NULL;
+        // Fallback to 16-bit depth for older Mali/ANGLE configs
+        egl_attributes[9] = 16;
+        num_configs = 0;
+        if (eglChooseConfig_p(g_EglDisplay, egl_attributes, NULL, 0, &num_configs) != EGL_TRUE)
+        {
+            __android_log_print(ANDROID_LOG_ERROR, g_LogTag, "eglChooseConfig_p() failed: %04x",
+                                eglGetError_p());
+            free(bundle);
+            return NULL;
+        }
     }
 
     if (num_configs == 0)
@@ -150,9 +156,24 @@ void gl_swap_surface(gl_render_window_t* bundle) {
      * to release the surface. This seems driver dependent as AVD and Waydroid do not need 0.75s
      * to set the bloody height and width to their proper values. They just do it, instantly.
      */
-    usleep(750000); // An overkill amount of time to wait for a surface to finish dying
+    // Bounded polling wait instead of a fixed 750ms sleep for responsive Mali surface teardown
+    long wait_ms = 200;
+    const char* wait_env = getenv("APEX_SURFACE_WAIT_MS");
+    if (wait_env != NULL) {
+        long parsed = strtol(wait_env, NULL, 10);
+        if (parsed >= 0 && parsed <= 1500) {
+            wait_ms = parsed;
+        }
+    }
     int32_t nativeWindowWidth = ANativeWindow_getWidth(pojav_environ->pojavWindow);
     int32_t nativeWindowHeight = ANativeWindow_getHeight(pojav_environ->pojavWindow);
+    long elapsed_ms = 0;
+    while ((nativeWindowWidth > 0 || nativeWindowHeight > 0) && elapsed_ms < wait_ms) {
+        usleep(15000);
+        elapsed_ms += 15;
+        nativeWindowWidth = ANativeWindow_getWidth(pojav_environ->pojavWindow);
+        nativeWindowHeight = ANativeWindow_getHeight(pojav_environ->pojavWindow);
+    }
     if ((nativeWindowWidth > 0) || (nativeWindowHeight > 0)) {
         __android_log_print(ANDROID_LOG_INFO, g_LogTag, "Native surface dimensions (%d x %d)\n",
                             nativeWindowWidth, nativeWindowHeight);
