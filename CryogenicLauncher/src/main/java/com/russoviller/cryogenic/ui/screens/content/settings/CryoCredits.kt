@@ -43,6 +43,8 @@ private class CreditEntry(
 )
 
 private val credits = listOf(
+    CreditEntry("Cryogenic Launcher (RussoViller)", R.string.apex_credit_cryogenic, "https://github.com/RussoViller/Cryogenic-Launcher"),
+    CreditEntry("JimVulkan (mali-panvk)", R.string.apex_credit_panvk, "https://github.com/JimVulkan/mali-panvk"),
     CreditEntry("Zalith Launcher 2", R.string.cryo_credit_zl2, "https://github.com/ZalithLauncher/ZalithLauncher2"),
     CreditEntry("PojavLauncher", R.string.cryo_credit_pojav, "https://github.com/PojavLauncherTeam/PojavLauncher"),
     CreditEntry("Fold Craft Launcher (FCL)", R.string.cryo_credit_fcl, "https://github.com/FCL-Team/FoldCraftLauncher"),

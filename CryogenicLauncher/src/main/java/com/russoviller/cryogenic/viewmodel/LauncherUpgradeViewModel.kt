@@ -84,8 +84,8 @@ sealed interface LauncherUpgradeOperation {
  */
 private const val LATEST_VERSION = "latest_version_md.json"
 private const val LATEST_API_URL = "$URL_PROJECT_INFO/$LATEST_VERSION"
-const val CRYO_RELEASES_PAGE = "https://github.com/RussoViller/Cryogenic-Launcher/releases"
-private const val CRYO_RELEASES_API = "https://api.github.com/repos/RussoViller/Cryogenic-Launcher/releases/latest"
+const val CRYO_RELEASES_PAGE = "https://github.com/apex-launcher-dev/Apex-Launcher-Next/releases"
+private const val CRYO_RELEASES_API = "https://api.github.com/repos/apex-launcher-dev/Apex-Launcher-Next/releases/latest"
 
 private val cryoVersionRegex = Regex("(?<![\\d.])(\\d{1,3})\\.(\\d{1,3})(?:\\.(\\d{1,3}))?(?![\\d.])")
 

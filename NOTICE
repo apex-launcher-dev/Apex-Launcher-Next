@@ -1,3 +1,14 @@
+Apex Launcher (Next) — maintained by Apex Team Launcher (https://github.com/apex-launcher-dev/Apex-Launcher-Next)
+Founder / Developer: saryu14-hyc (https://github.com/saryu14-hyc)
+Modified version notice (GPL-3.0 §5a & RVCLapk1.1 §4.2):
+  Based on Cryogenic Launcher by RussoViller.
+  Adds GPU detection (ARM Mali / Adreno / PowerVR / Xclipse), embedded Mesa PanVK
+  (JimVulkan/mali-panvk, https://github.com/JimVulkan/mali-panvk), Mali auto-tuning,
+  and custom Vulkan driver ZIP import on top of Cryogenic Launcher.
+  Not affiliated with or endorsed by RussoViller or Zalith Launcher 2 developers.
+
+--- Original Upstream Notice ---
+
 Cryogenic Launcher — created by RussoViller
 https://github.com/RussoViller/Cryogenic-Launcher
 Copyright (C) 2026 RussoViller

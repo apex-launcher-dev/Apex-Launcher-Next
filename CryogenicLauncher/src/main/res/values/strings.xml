@@ -3204,4 +3204,59 @@
     <string name="cryo_game_killed_ram">Android ran out of RAM and closed the game. Lower the RAM given to the game, use a lighter shader or fewer mods, and close other apps before playing.</string>
     <string name="cryo_game_killed_native">The game crashed in native code (graphics driver, renderer or a native library). Try another renderer, turn off the shader or remove recently added mods.</string>
     <string name="cryo_game_killed_other">Android ended the game process (%1$s).</string>
+    <!-- Apex GPU / Mali / PanVK diagnostics & driver importer -->
+    <string name="apex_gpu_diagnostics_title">GPU &amp; Mali diagnostics</string>
+    <string name="apex_gpu_diagnostics_subtitle">Hardware detection and Vulkan capabilities</string>
+    <string name="apex_gpu_probing">Detecting GPU capabilities…</string>
+    <string name="apex_gpu_label_renderer">Renderer</string>
+    <string name="apex_gpu_label_vendor">GPU family</string>
+    <string name="apex_gpu_label_vulkan">Vulkan</string>
+    <string name="apex_gpu_label_recommended">Recommended preset</string>
+    <string name="apex_gpu_zink_ready">Zink ready</string>
+    <string name="apex_gpu_zink_limited">Limited Zink extensions</string>
+    <string name="apex_gpu_vulkan_unavailable">Vulkan unavailable</string>
+    <string name="apex_gpu_auto_optimize_title">Automatic Mali GPU tuning</string>
+    <string name="apex_gpu_auto_optimize_summary">Apply per-generation MobileGlues &amp; Zink environment defaults for ARM Mali GPUs on launch</string>
+    <string name="apex_gpu_note_midgard">Midgard profile: disabled ANGLE and compute multidraw to prevent legacy Mali-Txxx shader stalls.</string>
+    <string name="apex_gpu_note_bifrost">Bifrost profile: enabled ANGLE depth fix and conservative multidraw fallback.</string>
+    <string name="apex_gpu_note_valhall">Valhall profile: balanced GLSL cache (96 MB) with multiindirect and multibasevertex priority.</string>
+    <string name="apex_gpu_note_fifth_gen">5th-Gen Immortalis/Mali profile: unlocked compute shaders and 128 MB GLSL cache.</string>
+    <string name="apex_gpu_note_unknown_mali">Safe generic Mali profile applied.</string>
+    <string name="apex_gpu_note_non_mali">Non-Mali GPU detected (%1$s); using default launcher profile.</string>
+    <string name="apex_gpu_note_zink_capable">Vulkan supports Zink and native Vulkan rendering.</string>
+    <string name="apex_gpu_note_zink_limited">Vulkan lacks full Zink extensions; MobileGlues is recommended.</string>
+    <string name="apex_gpu_note_dri_available">Kernel /dev/dri render node detected; Panfrost is available.</string>
+    <string name="apex_gpu_note_dri_missing">Kernel /dev/dri render node unavailable; Panfrost requires custom kernel or root.</string>
+    <string name="apex_gpu_note_panvk_supported">PanVK (Mesa Vulkan over /dev/mali0 kbase) supported on Android 12+. Select built-in PanVK or import a JimVulkan/mali-panvk driver ZIP and disable system driver override to enable.</string>
+    <string name="apex_gpu_note_panvk_active">PanVK (Mesa Vulkan over /dev/mali0) is active with disk shader cache enabled.</string>
+    <string name="apex_gpu_note_panvk_unsupported_midgard">PanVK is not supported on %1$s; use MobileGlues or Panfrost DRM instead.</string>
+    <string name="apex_gpu_note_panvk_untested_model">PanVK on %1$s (G610/G710/G715) is marked untested in JimVulkan/mali-panvk; expect possible instability.</string>
+    <string name="apex_gpu_zink_lazy_descriptors_title">Zink: Lazy descriptors</string>
+    <string name="apex_gpu_zink_lazy_descriptors_summary">Optional ZINK_DESCRIPTORS=lazy override instead of Mesa default "auto" for FPS benchmarking on Mali.</string>
+    <string name="apex_gpu_note_low_ram_heap">Device has &lt;=4 GB unified RAM: starting Java heap baseline is %1$d MB so Mali GPU memory is less likely to trigger OOM (you can raise it in RAM settings for heavy mods).</string>
+    <string name="apex_gpu_note_panfrost_midgard_v4">Midgard v4 (Mali-T6xx/T720) supports OpenGL 2.1 / GLES 2.0 in Panfrost; disable gl3 if shader errors occur.</string>
+    <string name="apex_gpu_panvk_no_mediump_title">PanVK: Disable 16-bit mediump</string>
+    <string name="apex_gpu_panvk_no_mediump_summary">Compile shader mediump math at 32-bit precision (PANVK_NO_MEDIUMP=1) if lighting or water artifacts appear.</string>
+    <string name="apex_gpu_panvk_force_idvs_title">PanVK: Force IDVS on Bifrost</string>
+    <string name="apex_gpu_panvk_force_idvs_summary">Enable index-driven vertex shading (PANVK_FORCE_IDVS=1) on Bifrost GPUs (experimental).</string>
+    <string name="apex_gpu_panvk_no_wsi_afbc_title">PanVK: Disable WSI AFBC</string>
+    <string name="apex_gpu_panvk_no_wsi_afbc_summary">Disable AFBC compression on swapchain presentation images (PANVK_DEBUG=wsi_no_afbc) to fix display corruption.</string>
+    <string name="apex_gpu_label_kernel">Kernel node</string>
+    <string name="apex_gpu_kernel_kbase">/dev/mali0 (Arm kbase • rootless PanVK)</string>
+    <string name="apex_gpu_kernel_dri">/dev/dri (Mainline DRM • Panfrost)</string>
+    <string name="apex_gpu_kernel_unknown">Unavailable / sandboxed</string>
+    <string name="apex_driver_import_zip">Import PanVK / Turnip ZIP</string>
+    <string name="apex_driver_import_success">Imported driver: %1$s</string>
+    <string name="apex_driver_import_failed">Failed to import driver ZIP: %1$s</string>
+    <string name="apex_driver_min_api_warning">Requires Android API %1$d+</string>
+    <string name="apex_driver_sha256">SHA-256: %1$s</string>
+    <string name="apex_driver_delete_imported">Delete imported driver</string>
+    <string name="apex_about_based_on">Based on Cryogenic Launcher by RussoViller</string>
+    <string name="apex_about_github">GitHub</string>
+    <string name="apex_about_team_title">Apex Team &amp; Upstream Creator</string>
+    <string name="apex_author_team_role">Organization · GPU / Mali / PanVK Expansion</string>
+    <string name="apex_author_founder_role">Founder · Developer (Apex Team)</string>
+    <string name="apex_author_cryogenic_role">Creator of Cryogenic Launcher · Upstream UI/UX Base</string>
+    <string name="apex_credit_cryogenic">Upstream launcher base, Liquid Glass UI/UX, Theme Studio &amp; wallpaper engine created by RussoViller.</string>
+    <string name="apex_credit_panvk">Embedded Mesa PanVK Vulkan 1.4 driver for ARM Mali Bifrost, Valhall &amp; 5th-Gen GPUs.</string>
 </resources>

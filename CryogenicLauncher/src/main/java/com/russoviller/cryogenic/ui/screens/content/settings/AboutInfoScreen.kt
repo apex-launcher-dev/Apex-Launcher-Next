@@ -98,7 +98,19 @@ fun AboutInfoScreen(
             contentPadding = PaddingValues(all = 12.dp)
         ) {
             animatedItem { ctx ->
-                CryoAboutHeader(modifier = Modifier.animated(ctx))
+                CryoAboutHeader(
+                    modifier = Modifier.animated(ctx),
+                    openLink = openLink
+                )
+            }
+
+            animatedItem { ctx ->
+                ApexTeamSection(
+                    modifier = Modifier
+                        .animated(ctx)
+                        .padding(top = 12.dp),
+                    openLink = openLink
+                )
             }
 
             animatedItem { ctx ->
@@ -486,7 +498,10 @@ private fun LibraryInfoItem(
 }
 
 @Composable
-private fun CryoAboutHeader(modifier: Modifier = Modifier) {
+private fun CryoAboutHeader(
+    modifier: Modifier = Modifier,
+    openLink: (String) -> Unit
+) {
     val scheme = MaterialTheme.colorScheme
     SettingsCard(
         modifier = modifier.fillMaxWidth(),
@@ -506,29 +521,120 @@ private fun CryoAboutHeader(modifier: Modifier = Modifier) {
         ) {
             CryoLogo(modifier = Modifier.size(84.dp))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CryoAnimatedTitle(fontSize = 26)
+                CryoAnimatedTitle(text = "APEX", fontSize = 26)
                 Text(
                     text = stringResource(R.string.about_launcher_version, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant
                 )
                 Text(
-                    text = stringResource(R.string.about_cryogenic_author_text, BuildKeys.LAUNCHER_NAME),
+                    text = stringResource(R.string.apex_about_based_on),
                     style = MaterialTheme.typography.titleSmall,
                     color = scheme.primary
                 )
             }
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-            val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
             com.russoviller.cryogenic.ui.components.CryoButton(
-                onClick = { runCatching { uriHandler.openUri("https://russoviller.shardweb.app/index.html#inicio") } }
+                onClick = { openLink(com.russoviller.cryogenic.path.URL_PROJECT) }
             ) {
                 androidx.compose.material3.Icon(
                     modifier = Modifier.size(18.dp),
-                    painter = androidx.compose.ui.res.painterResource(R.drawable.ic_public),
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.ic_link),
                     contentDescription = null
                 )
-                Text(text = stringResource(R.string.cryo_site_russoviller))
+                Text(text = stringResource(R.string.apex_about_github))
+            }
+        }
+    }
+}
+
+private data class ApexAuthorEntry(
+    val name: String,
+    val roleRes: Int,
+    val avatarUrl: String,
+    val profileUrl: String
+)
+
+private val apexAuthors = listOf(
+    ApexAuthorEntry(
+        name = "Apex Team Launcher",
+        roleRes = R.string.apex_author_team_role,
+        avatarUrl = "https://avatars.githubusercontent.com/u/366839153?v=4",
+        profileUrl = "https://github.com/apex-launcher-dev"
+    ),
+    ApexAuthorEntry(
+        name = "saryu14-hyc",
+        roleRes = R.string.apex_author_founder_role,
+        avatarUrl = "https://avatars.githubusercontent.com/u/171200055?v=4",
+        profileUrl = "https://github.com/saryu14-hyc"
+    ),
+    ApexAuthorEntry(
+        name = "RussoViller",
+        roleRes = R.string.apex_author_cryogenic_role,
+        avatarUrl = "https://avatars.githubusercontent.com/u/252656082?v=4",
+        profileUrl = "https://github.com/RussoViller/Cryogenic-Launcher"
+    )
+)
+
+@Composable
+private fun ApexTeamSection(
+    modifier: Modifier = Modifier,
+    openLink: (String) -> Unit
+) {
+    ChunkLayout(
+        modifier = modifier.fillMaxWidth(),
+        title = stringResource(R.string.apex_about_team_title)
+    ) {
+        val context = LocalContext.current
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            apexAuthors.forEach { author ->
+                Surface(
+                    color = itemColor(),
+                    contentColor = onItemColor(),
+                    shape = MaterialTheme.shapes.large,
+                    onClick = { openLink(author.profileUrl) }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val model = remember(context, author.avatarUrl) {
+                            ImageRequest.Builder(context)
+                                .data(author.avatarUrl)
+                                .build()
+                        }
+                        AsyncImage(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape),
+                            model = model,
+                            contentDescription = author.name,
+                            contentScale = ContentScale.Crop,
+                            placeholder = painterResource(R.drawable.img_apex_brand),
+                            error = painterResource(R.drawable.img_apex_brand)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = author.name,
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                modifier = Modifier.alpha(0.75f),
+                                text = stringResource(author.roleRes),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        IconButton(onClick = { openLink(author.profileUrl) }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_link),
+                                contentDescription = stringResource(R.string.generic_open_link)
+                            )
+                        }
+                    }
+                }
             }
         }
     }

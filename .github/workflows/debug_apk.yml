@@ -88,6 +88,17 @@ jobs:
           mkdir -p "$HOME/.android"
           cp .github/ci/debug.keystore "$HOME/.android/debug.keystore"
 
+      - name: Run Apex GPU & driver unit tests
+        if: matrix.arch == 'arm64' && matrix.storage == ''
+        run: |
+          chmod +x gradlew
+          ./gradlew :CryogenicLauncher:testDebugUnitTest \
+            --tests "com.russoviller.cryogenic.game.plugin.driver.DriverMetaTest" \
+            --tests "com.russoviller.cryogenic.game.renderer.mali.MaliGpuTuningTest" \
+            --tests "com.russoviller.cryogenic.game.launch.MaliLaunchEnvTest" \
+            --tests "com.russoviller.cryogenic.viewmodel.CryoVersionCodeTest" \
+            -Darch=arm64 --stacktrace
+
       - name: Build
         run: |
           chmod +x gradlew
@@ -96,7 +107,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: CryogenicLauncher-debug-${{ matrix.arch == 'arm64' && 'arm64-v8a' || 'armeabi-v7a' }}${{ matrix.storage == 'is' && '-IS' || '' }}
+          name: ApexLauncher-debug-${{ matrix.arch == 'arm64' && 'arm64-v8a' || 'armeabi-v7a' }}${{ matrix.storage == 'is' && '-IS' || '' }}
           path: CryogenicLauncher/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30

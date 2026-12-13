@@ -196,7 +196,7 @@ fun CryoLogo(modifier: Modifier = Modifier, floating: Boolean = false) {
                 bob?.let { translationY = sin(it.value * 2f * PI.toFloat()) * 4.dp.toPx() }
             }
             .clip(CircleShape),
-        painter = BitmapPainter(ImageBitmap.imageResource(R.drawable.img_cryo_brand), filterQuality = FilterQuality.None),
+        painter = BitmapPainter(ImageBitmap.imageResource(R.drawable.img_apex_brand), filterQuality = FilterQuality.High),
         contentDescription = null
     )
 }
@@ -244,7 +244,7 @@ fun CryoAnimatedLogo(modifier: Modifier = Modifier) {
 @Composable
 fun CryoAnimatedTitle(
     modifier: Modifier = Modifier,
-    text: String = "CRYOGENIC",
+    text: String = "APEX",
     fontSize: Int = 17,
     letterSpacing: Float = 3.5f
 ) {

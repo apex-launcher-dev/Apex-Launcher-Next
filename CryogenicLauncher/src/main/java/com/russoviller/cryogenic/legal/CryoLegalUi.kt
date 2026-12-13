@@ -92,7 +92,13 @@ fun CryoLicenseCard(modifier: Modifier = Modifier, openLink: (String) -> Unit) {
             color = Color.White
         )
         Text(
-            text = "Cryogenic Launcher — created by ${CryoIntegrity.CREATOR}",
+            text = "Based on Cryogenic Launcher by ${CryoIntegrity.CREATOR}.",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
+        Text(
+            text = "Cryogenic Launcher — created by ${CryoIntegrity.CREATOR} · ${CryoIntegrity.OFFICIAL_REPO}",
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Black,
             color = CryoGlassColors.Ice,
