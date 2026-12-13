@@ -131,19 +131,21 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           APK=$(find CryogenicLauncher/build/outputs/apk/release -name "*.apk" | head -n 1)
-          cat > /tmp/release_notes.md <<'RELEASE_EOF'
-### Apex Launcher 3.0.0
-Clean Cryogenic Launcher UI/UX base (Liquid Glass, Theme Studio, CryoHome, Wallpaper Engine, CryoSidebar, Settings) combined with Apex Launcher's GPU detection & PanVK engine:
+          python3 - <<'PY'
+          notes = """### Apex Launcher 3.0.0
+          Clean Cryogenic Launcher UI/UX base (Liquid Glass, Theme Studio, CryoHome, Wallpaper Engine, CryoSidebar, Settings) combined with Apex Launcher's GPU detection & PanVK engine:
 
-- **ARM Mali PanVK Built-in**: Embedded `libvulkan_panfrost.so` (`arm64-v8a`, JimVulkan Mesa 27.0.0 Vulkan 1.4) + automatic Bifrost/Valhall/5th-Gen Mali tuning & `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`
-- **GPU & Driver Auto-Config**: Adreno Turnip, Mali PanVK + MobileGlues presets, PowerVR/Xclipse safe defaults, and custom PanVK/Turnip ZIP importer + delete support
-- **Apex Rebrand & Attribution**: Apex Launcher icons, Splash, Welcome, Sidebar, X-Mode, Discord RPC, and update checker pointed to `apex-launcher-dev/Apex-Launcher-Next`
+          - **ARM Mali PanVK Built-in**: Embedded `libvulkan_panfrost.so` (`arm64-v8a`, JimVulkan Mesa 27.0.0 Vulkan 1.4) + automatic Bifrost/Valhall/5th-Gen Mali tuning & `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`
+          - **GPU & Driver Auto-Config**: Adreno Turnip, Mali PanVK + MobileGlues presets, PowerVR/Xclipse safe defaults, and custom PanVK/Turnip ZIP importer + delete support
+          - **Apex Rebrand & Attribution**: Apex Launcher icons, Splash, Welcome, Sidebar, X-Mode, Discord RPC, and update checker pointed to `apex-launcher-dev/Apex-Launcher-Next`
 
-**Credits & License (GPL-3.0 + RVCLapk1.1)**:
-- **Based on Cryogenic Launcher — created by RussoViller** (https://github.com/RussoViller/Cryogenic-Launcher)
-- **Zalith Launcher 2** (https://github.com/ZalithLauncher/ZalithLauncher2)
-- **JimVulkan / mali-panvk** (https://github.com/JimVulkan/mali-panvk)
-RELEASE_EOF
+          **Credits & License (GPL-3.0 + RVCLapk1.1)**:
+          - **Based on Cryogenic Launcher — created by RussoViller** (https://github.com/RussoViller/Cryogenic-Launcher)
+          - **Zalith Launcher 2** (https://github.com/ZalithLauncher/ZalithLauncher2)
+          - **JimVulkan / mali-panvk** (https://github.com/JimVulkan/mali-panvk)
+          """
+          open("/tmp/release_notes.md", "w").write("\n".join(line[10:] if line.startswith("          ") else line for line in notes.splitlines()) + "\n")
+          PY
           gh release create "${{ inputs.tag_name }}" "$APK" \
             --title "${{ inputs.release_title }}" \
             --notes-file /tmp/release_notes.md \
