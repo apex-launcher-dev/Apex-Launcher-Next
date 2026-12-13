@@ -1,5 +1,5 @@
 /*
- * Zalith Launcher 2
+ * Zalith Launcher 2 / Apex Launcher
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
  *
  * This program is free software: you can redistribute it and/or modify
@@ -18,6 +18,7 @@
 
 package com.russoviller.cryogenic.viewmodel
 
+import android.os.Build
 import androidx.annotation.Keep
 import androidx.lifecycle.ViewModel
 import com.russoviller.cryogenic.game.plugin.driver.Driver
@@ -25,9 +26,11 @@ import com.russoviller.cryogenic.game.plugin.driver.DriverPluginManager
 import com.russoviller.cryogenic.game.version.installed.Version
 import com.russoviller.cryogenic.game.version.installed.utils.isLowerVer
 import com.russoviller.cryogenic.path.PathManager
+import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.setting.launcherMMKV
 import com.russoviller.cryogenic.ui.vulkan_checker.VCOperation
 import com.russoviller.cryogenic.utils.GSON
+import com.russoviller.cryogenic.utils.device.GpuDetector
 import com.russoviller.cryogenic.utils.device.VulkanCapabilities
 import com.russoviller.cryogenic.utils.device.VulkanChecker
 import com.russoviller.cryogenic.utils.device.VulkanRequirements
@@ -48,6 +51,7 @@ import kotlin.coroutines.resume
 
 private const val TAG = "VulkanCheckerViewModel"
 private const val KEY_VULKAN_CHECK_RECORD = "vulkanCheckRecord"
+private const val PANVK_MIN_API = 31
 
 /** Último resultado do verificador de Vulkan (MMKV multiprocesso: também funciona no processo do jogo). */
 fun loadVulkanCheckRecord(): VulkanCheckRecord? = runCatching {
@@ -61,9 +65,9 @@ data class VulkanCheckRecord(
     /** 设备可支持的 Minecraft 版本范围，[Range.until] 为排他上界，null 表示无上界 */
     val supportedRanges: List<Range> = emptyList(),
     val version: Int = 0,
-    /** Versão exata da API Vulkan informada pelo driver (ex.: 1.4.303) */
+    /** Versão exata da API Vulkan informada pelo driver (ex.: 1.4.363) */
     val apiVersion: String? = null,
-    /** Nome do driver usado (sistema ou Turnip) */
+    /** Nome do driver usado (sistema, Turnip ou PanVK) */
     val driverName: String? = null,
 ) {
     @Keep
@@ -113,60 +117,84 @@ class VulkanCheckerViewModel: ViewModel() {
     suspend fun check(version: Version): Pair<VulkanCapabilities?, Boolean> {
         return mutex.withLock {
             val driver = DriverPluginManager.getDriver(version.getDriver())
-            val useTurnip = !driver.isLauncher
-            val capabilities = doCheck(useTurnip, driver)
+            val useCustomDriver = shouldUseCustomVulkanDriver(
+                requestUseCustomDriver = !AllSettings.zinkPreferSystemDriver.getValue(),
+                driver = driver
+            )
+            val gpu = runCatching { GpuDetector.detectGpu() }.getOrNull()
+            val canLoadPanvk = !driver.isPanvk || (
+                Build.VERSION.SDK_INT >= PANVK_MIN_API &&
+                    (gpu == null || !gpu.isMali || gpu.supportsPanvk)
+            )
+            val capabilities = if (!useCustomDriver || canLoadPanvk) {
+                doCheck(useCustomDriver, driver)
+            } else {
+                null
+            }
             saveRecord(
                 VulkanCheckRecord(
-                    useTurnip = useTurnip,
-                    driverPath = driverPath(useTurnip, driver),
+                    useTurnip = useCustomDriver,
+                    driverPath = driverPath(useCustomDriver, driver),
                     supportedRanges = capabilities?.profileSupport()
                         ?.filter { it.supported }
                         ?.map { VulkanCheckRecord.Range(since = it.since, until = it.until) }
                         ?: emptyList(),
                     version = VulkanRequirements.VULKAN_REQUIREMENTS_VERSION,
                     apiVersion = capabilities?.versionString,
-                    driverName = driver.name
+                    driverName = if (capabilities?.isCustomDriver == true) driver.name else "System"
                 )
             )
-            capabilities to useTurnip
+            capabilities to (capabilities?.isCustomDriver ?: false)
         }
     }
 
     suspend fun ensureSupported(version: Version): Boolean {
         val driver = DriverPluginManager.getDriver(version.getDriver())
-        val useTurnip = !driver.isLauncher
+        val useCustomDriver = shouldUseCustomVulkanDriver(
+            requestUseCustomDriver = !AllSettings.zinkPreferSystemDriver.getValue(),
+            driver = driver
+        )
         val mcVersion = version.getVersionInfo()?.minecraftVersion?.let(::normalizeMcVersion)
-        val path = driverPath(useTurnip, driver)
+        val path = driverPath(useCustomDriver, driver)
 
         loadRecord()?.takeIf { last ->
-            //判断是否使用当前版本的检查器进行检测，版本不一致则数据失效重新检查
             last.version == VulkanRequirements.VULKAN_REQUIREMENTS_VERSION &&
-            //判断Turnip环境是否不一致，不一致则数据失效重新检查
-            last.useTurnip == useTurnip && last.driverPath == path
+            last.useTurnip == useCustomDriver && last.driverPath == path
         }?.let {
-            //Registro antigo sem a versão exata da API: completa em silêncio (sem a janela do verificador)
             if (it.apiVersion == null) runCatching { check(version) }
-            //同一驱动状态下设备能力不变，直接按已支持的版本范围判定
             return mcVersion != null && it.isSupported(mcVersion)
         }
 
-        //记录不存在或驱动状态不一致时走完整的检测流程，检测完成后结果已保存
         waitForVulkanChecker(version)
         val record = loadRecord() ?: return false
         return mcVersion != null && record.isSupported(mcVersion)
     }
 
-    private fun driverPath(useTurnip: Boolean, driver: Driver): String {
-        return if (useTurnip) driver.path else ""
+    private fun driverPath(useCustomDriver: Boolean, driver: Driver): String {
+        return if (useCustomDriver) "${driver.path}|${driver.libraryName}|${driver.gpu.id}" else ""
     }
 
-    private suspend fun doCheck(useTurnip: Boolean, driver: Driver): VulkanCapabilities? {
+    private suspend fun doCheck(useCustomDriver: Boolean, driver: Driver): VulkanCapabilities? {
         return withContext(Dispatchers.IO) {
-            if (useTurnip) {
-                val tempDir = File(PathManager.DIR_CACHE, "vulkan_temp")
-                VulkanChecker.checkCapabilities(null, driver.path, tempDir.absolutePath)
+            if (useCustomDriver) {
+                val tempDir = File(PathManager.DIR_CACHE, "vulkan_temp").apply { mkdirs() }
+                val searchPath = driver.effectiveSearchPath(PathManager.DIR_NATIVE_LIB)
+                val libName = driver.libraryName.takeIf { it.isNotBlank() }
+                VulkanChecker.checkCapabilities(
+                    useCustomDriver = true,
+                    nativeDir = searchPath,
+                    driverLib = libName,
+                    driverGpu = driver.gpu.id,
+                    cacheDir = tempDir.absolutePath
+                )
             } else {
-                VulkanChecker.checkCapabilities(null, null, null)
+                VulkanChecker.checkCapabilities(
+                    useCustomDriver = false,
+                    nativeDir = null,
+                    driverLib = null,
+                    driverGpu = null,
+                    cacheDir = null
+                )
             }
         }
     }
@@ -190,3 +218,8 @@ class VulkanCheckerViewModel: ViewModel() {
         }
     }
 }
+
+internal fun shouldUseCustomVulkanDriver(
+    requestUseCustomDriver: Boolean,
+    driver: Driver,
+): Boolean = requestUseCustomDriver && (!driver.isLauncher || driver.isPanvk)

@@ -41,10 +41,14 @@ import com.russoviller.cryogenic.game.download.game.parseLibraryComponents
 import com.russoviller.cryogenic.game.multirt.Runtime
 import com.russoviller.cryogenic.game.multirt.RuntimesManager
 import com.russoviller.cryogenic.game.plugin.Plugin
+import com.russoviller.cryogenic.game.plugin.driver.DEFAULT_DRIVER_LIB
 import com.russoviller.cryogenic.game.plugin.driver.DriverPluginManager
 import com.russoviller.cryogenic.game.plugin.renderer.RendererPluginManager
 import com.russoviller.cryogenic.game.renderer.ConfigurableRenderer
 import com.russoviller.cryogenic.game.renderer.Renderers
+import com.russoviller.cryogenic.game.renderer.mali.MaliRendererAdvisor
+import com.russoviller.cryogenic.utils.device.GpuDetector
+import com.russoviller.cryogenic.utils.device.GpuInfo
 import com.russoviller.cryogenic.game.renderer.config.GlobalRendererConfigStore
 import com.russoviller.cryogenic.game.renderer.config.VersionRendererConfigStore
 import com.russoviller.cryogenic.game.renderer.config.removeStaleEntries
@@ -235,7 +239,18 @@ class GameLauncher(
     override fun initEnv(screenSize: IntSize): MutableMap<String, String> {
         val envMap = super.initEnv(screenSize)
 
-        envMap["DRIVER_PATH"] = DriverPluginManager.getDriver(version.getDriver()).path
+        val selectedDriver = DriverPluginManager.getDriver(version.getDriver())
+        envMap["DRIVER_PATH"] = selectedDriver.effectiveSearchPath(PathManager.DIR_NATIVE_LIB)
+        envMap["DRIVER_LIB"] = selectedDriver.libraryName.ifBlank { DEFAULT_DRIVER_LIB }
+        envMap["DRIVER_GPU"] = selectedDriver.gpu.id
+        val preferSystemDriver = AllSettings.zinkPreferSystemDriver.getValue()
+        if (selectedDriver.libraryName.isNotBlank() && (!selectedDriver.isLauncher || selectedDriver.isPanvk)) {
+            envMap["CUSTOM_VULKAN_DRIVER_LIB"] = selectedDriver.libraryName
+        }
+        if (selectedDriver.isPanvk && !preferSystemDriver) {
+            envMap["PAN_I_WANT_A_BROKEN_VULKAN_DRIVER"] = "1"
+        }
+        envMap["POJAV_ZINK_PREFER_SYSTEM_DRIVER"] = if (preferSystemDriver) "1" else "0"
 
         checkAndUsedJSPH(envMap, runtime)
         version.getVersionInfo()?.loaderInfos?.forEach { info ->
@@ -244,7 +259,7 @@ class GameLauncher(
             }
         }
         if (Renderers.isCurrentRendererValid()) {
-            setRendererEnv(envMap, configuredRendererEnv, sfpewEnabled)
+            setRendererEnv(envMap, configuredRendererEnv, sfpewEnabled, version)
         }
         envMap["CRYOGENIC_VERSION_CODE"] = BuildConfig.VERSION_CODE.toString()
 
@@ -573,7 +588,8 @@ private fun checkAndUsedJSPH(envMap: MutableMap<String, String>, runtime: Runtim
 private fun setRendererEnv(
     envMap: MutableMap<String, String>,
     configuredRendererEnv: Map<String, String>?,
-    sfpewEnabled: Boolean
+    sfpewEnabled: Boolean,
+    version: Version
 ) {
     val renderer = Renderers.getCurrentRenderer()
     val rendererId = renderer.getRendererId()
@@ -641,6 +657,28 @@ private fun setRendererEnv(
         envMap["LIB_MESA_NAME"] = getRendererLibrary() ?: "null"
     }
 
+    runCatching {
+        val gpuInfo = GpuDetector.detectGpu()
+        val selectedDriver = DriverPluginManager.getDriver(version.getDriver())
+        Logger.info(
+            TAG,
+            "Launch GPU profile: ${gpuInfo.vendor.displayName} (${gpuInfo.rendererRaw}, Mali=${gpuInfo.maliGeneration}, PanVK=${selectedDriver.isPanvk})"
+        )
+        applyMaliLaunchEnv(
+            envMap = envMap,
+            needsZinkOverride = !renderer.mesaBased,
+            gpuInfo = gpuInfo,
+            cacheDirPath = PathManager.DIR_CACHE.absolutePath,
+            autoOptimize = AllSettings.maliAutoOptimize.getValue(),
+            preferSystemDriver = AllSettings.zinkPreferSystemDriver.getValue(),
+            hasCustomPanvkDriver = selectedDriver.isPanvk,
+            panvkNoMediump = AllSettings.panvkDisableMediump.getValue(),
+            panvkForceIdvs = AllSettings.panvkForceIdvs.getValue(),
+            panvkDisableWsiAfbc = AllSettings.panvkDisableWsiAfbc.getValue(),
+            zinkLazyDescriptors = AllSettings.zinkLazyDescriptors.getValue(),
+        )
+    }
+
     if (!envMap.containsKey("LIBGL_ES")) {
         val glesMajor = getDetectedVersion()
         Logger.info(TAG, "GLES version detected: $glesMajor")
@@ -660,6 +698,46 @@ private fun setRendererEnv(
 
 /** SimpleFPEWrapper 原生库的绝对路径 */
 private fun getSfpewLibraryPath(): String = "${PathManager.DIR_NATIVE_LIB}/libSimpleFPEWrapper.so"
+
+internal fun applyMaliLaunchEnv(
+    envMap: MutableMap<String, String>,
+    needsZinkOverride: Boolean,
+    gpuInfo: GpuInfo,
+    cacheDirPath: String,
+    autoOptimize: Boolean,
+    preferSystemDriver: Boolean = true,
+    hasCustomPanvkDriver: Boolean = false,
+    panvkNoMediump: Boolean = false,
+    panvkForceIdvs: Boolean = false,
+    panvkDisableWsiAfbc: Boolean = false,
+    zinkLazyDescriptors: Boolean = false,
+) {
+    if (!gpuInfo.isMali || !autoOptimize) return
+    val useCustomPanvk = hasCustomPanvkDriver && !preferSystemDriver
+    if (needsZinkOverride) {
+        envMap.putAll(
+            MaliRendererAdvisor.zinkEnvForMali(
+                gpuInfo = gpuInfo,
+                cacheDirPath = cacheDirPath,
+                useCustomPanvkDriver = useCustomPanvk,
+                panvkNoMediump = panvkNoMediump,
+                panvkForceIdvs = panvkForceIdvs,
+                panvkDisableWsiAfbc = panvkDisableWsiAfbc,
+                zinkLazyDescriptors = zinkLazyDescriptors,
+            )
+        )
+    } else if (useCustomPanvk) {
+        envMap.putAll(
+            MaliRendererAdvisor.panvkEnvForMali(
+                gpuInfo = gpuInfo,
+                cacheDirPath = cacheDirPath,
+                panvkNoMediump = panvkNoMediump,
+                panvkForceIdvs = panvkForceIdvs,
+                panvkDisableWsiAfbc = panvkDisableWsiAfbc,
+            )
+        )
+    }
+}
 
 private fun getRendererLibrary(): String? {
     return if (!Renderers.isCurrentRendererValid()) null

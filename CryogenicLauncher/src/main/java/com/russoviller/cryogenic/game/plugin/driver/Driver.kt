@@ -1,5 +1,5 @@
 /*
- * Zalith Launcher 2
+ * Zalith Launcher 2 / Apex Launcher
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
  *
  * This program is free software: you can redistribute it and/or modify
@@ -21,6 +21,29 @@ package com.russoviller.cryogenic.game.plugin.driver
 import com.russoviller.cryogenic.game.plugin.ApkPlugin
 import com.russoviller.cryogenic.game.plugin.Plugin
 
+/** Built-in Turnip Vulkan driver library filename */
+const val DEFAULT_DRIVER_LIB = "libvulkan_freedreno.so"
+
+/** Built-in PanVK Vulkan driver id and library filename */
+const val DEFAULT_PANVK_DRIVER_ID = "default panvk"
+const val DEFAULT_PANVK_DRIVER_LIB = "libvulkan_panfrost.so"
+
+/**
+ * Target GPU family for a Vulkan driver plugin, used to gate native loading.
+ */
+enum class DriverGpu(val id: String) {
+    ADRENO("adreno"),
+    MALI("mali"),
+    ANY("any");
+
+    companion object {
+        fun fromMeta(value: String?): DriverGpu {
+            val id = value?.trim()?.lowercase()
+            return entries.find { it.id == id } ?: ADRENO
+        }
+    }
+}
+
 class Driver(
     val id: String,
     appName: String,
@@ -29,11 +52,30 @@ class Driver(
     val summary: String? = null,
     val path: String,
     val isLauncher: Boolean,
+    val libraryName: String = DEFAULT_DRIVER_LIB,
+    val gpu: DriverGpu = DriverGpu.ADRENO,
+    val isImportedZip: Boolean = false,
+    val sha256: String = "",
 ): ApkPlugin(
     packageName = id,
     appName = appName,
     appVersion = appVersion
 ), Plugin {
+    val isPanvk: Boolean
+        get() = isPanvkDriverDescriptor(libraryName = libraryName, driverName = name)
+
+    fun effectiveSearchPath(appNativeLibDir: String): String {
+        if (path.isBlank() || path == appNativeLibDir || appNativeLibDir.isBlank()) return path
+        return "$path:$appNativeLibDir"
+    }
+
     override fun getIdentifier(): String = id
     override fun getNativeLibPath(): String = path
 }
+
+/**
+ * Identifies whether a Vulkan driver metadata descriptor targets PanVK / Panfrost.
+ */
+fun isPanvkDriverDescriptor(libraryName: String, driverName: String): Boolean =
+    libraryName.contains("panfrost", ignoreCase = true) ||
+        driverName.contains("PanVK", ignoreCase = true)

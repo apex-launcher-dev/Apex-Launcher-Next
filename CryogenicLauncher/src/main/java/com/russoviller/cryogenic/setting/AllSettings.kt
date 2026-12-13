@@ -124,6 +124,15 @@ object AllSettings : SettingsRegistry() {
      */
     val dumpShaders = boolSetting("dumpShaders", false)
 
+    /**
+     * Apex GPU/Mali automatic tuning & PanVK debug flags
+     */
+    val maliAutoOptimize = boolSetting("maliAutoOptimize", true)
+    val panvkDisableMediump = boolSetting("panvkDisableMediump", false)
+    val panvkForceIdvs = boolSetting("panvkForceIdvs", false)
+    val panvkDisableWsiAfbc = boolSetting("panvkDisableWsiAfbc", false)
+    val zinkLazyDescriptors = boolSetting("zinkLazyDescriptors", false)
+
     //Game
     /**
      * 版本隔离

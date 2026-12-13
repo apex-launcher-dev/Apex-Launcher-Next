@@ -1,5 +1,5 @@
 /*
- * Zalith Launcher 2
+ * Zalith Launcher 2 / Apex Launcher
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
  *
  * This program is free software: you can redistribute it and/or modify
@@ -34,8 +34,30 @@ data class VulkanCapabilities(
     val apiVersionMinor: Int,
     val apiVersionPatch: Int,
     val extensions: List<String>,
-    val features: Map<String, Boolean>
+    val features: Map<String, Boolean>,
+    val deviceName: String = "",
+    val vendorId: Int = 0,
+    val driverVersion: Int = 0,
+    val isCustomDriver: Boolean = false
 ) {
+    constructor(
+        apiVersionMajor: Int,
+        apiVersionMinor: Int,
+        apiVersionPatch: Int,
+        extensions: List<String>,
+        features: Map<String, Boolean>
+    ) : this(
+        apiVersionMajor = apiVersionMajor,
+        apiVersionMinor = apiVersionMinor,
+        apiVersionPatch = apiVersionPatch,
+        extensions = extensions,
+        features = features,
+        deviceName = "",
+        vendorId = 0,
+        driverVersion = 0,
+        isCustomDriver = false
+    )
+
     /** Vulkan 版本字符串 */
     val versionString: String
         get() = "$apiVersionMajor.$apiVersionMinor.$apiVersionPatch"
@@ -43,6 +65,12 @@ data class VulkanCapabilities(
     /** 检查 Vulkan 版本是否至少为 1.2 */
     val isVersionSupported: Boolean
         get() = apiVersionMajor > 1 || (apiVersionMajor == 1 && apiVersionMinor >= 2)
+
+    /** ARM Mali Vulkan vendor ID (0x13B5) */
+    val isArmMaliVendor: Boolean
+        get() = vendorId == 0x13B5 ||
+            deviceName.contains("Mali", ignoreCase = true) ||
+            deviceName.contains("Immortalis", ignoreCase = true)
 }
 
 @Keep
@@ -69,18 +97,22 @@ object VulkanChecker {
     }
 
     /**
-     * 查询系统 Vulkan 支持情况
+     * 查询系统或自定义驱动的 Vulkan 支持情况
      * @return 如果不支持 Vulkan 或初始化失败，返回 null
      */
     fun checkCapabilities(
-        driverPath: String?,
+        useCustomDriver: Boolean,
         nativeDir: String?,
+        driverLib: String?,
+        driverGpu: String?,
         cacheDir: String?
     ): VulkanCapabilities? {
         return try {
             nativeCheckVulkan(
-                driverPath = driverPath,
+                useCustomDriver = useCustomDriver,
                 nativeDir = nativeDir,
+                driverLib = driverLib,
+                driverGpu = driverGpu,
                 cacheDir = cacheDir,
             )?.also { caps ->
                 Logger.info(TAG, "Vulkan version: ${caps.versionString}")
@@ -121,8 +153,10 @@ object VulkanChecker {
     @Keep
     @JvmStatic
     private external fun nativeCheckVulkan(
-        driverPath: String?,
+        useCustomDriver: Boolean,
         nativeDir: String?,
+        driverLib: String?,
+        driverGpu: String?,
         cacheDir: String?
     ): VulkanCapabilities?
 }

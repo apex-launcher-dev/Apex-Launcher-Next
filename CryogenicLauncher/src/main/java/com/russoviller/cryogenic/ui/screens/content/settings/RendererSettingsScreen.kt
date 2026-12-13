@@ -18,6 +18,9 @@
 
 package com.russoviller.cryogenic.ui.screens.content.settings
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -36,8 +39,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,6 +89,9 @@ import com.russoviller.cryogenic.utils.getRealScreenSize
 import com.russoviller.cryogenic.utils.isAdrenoGPU
 import com.russoviller.cryogenic.viewmodel.EventViewModel
 import com.russoviller.cryogenic.viewmodel.sendDLPlugin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun RendererSettingsScreen(
@@ -103,6 +111,14 @@ fun RendererSettingsScreen(
                 .padding(all = 12.dp),
             isVisible = isVisible
         ) {
+            AnimatedItem { ctx ->
+                GpuDiagnosticsCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animated(ctx)
+                )
+            }
+
             AnimatedItem { ctx ->
                 SettingsCardColumn(
                     modifier = Modifier
@@ -170,12 +186,51 @@ fun RendererSettingsScreen(
                         )
                     }
 
+                    val driverContext = LocalContext.current
+                    val driverScope = rememberCoroutineScope()
+                    var driverListRevision by remember { mutableIntStateOf(0) }
+                    val driverItems = remember(driverListRevision) {
+                        DriverPluginManager.getDriverList()
+                    }
+                    val importDriverLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.OpenDocument()
+                    ) { uri ->
+                        if (uri != null) {
+                            driverScope.launch {
+                                val result = withContext(Dispatchers.IO) {
+                                    runCatching { DriverPluginManager.importDriverZip(driverContext, uri) }
+                                }
+                                result.onSuccess { imported ->
+                                    driverListRevision++
+                                    AllSettings.vulkanDriver.save(imported.id)
+                                    if (imported.isPanvk) {
+                                        AllSettings.zinkPreferSystemDriver.save(false)
+                                    }
+                                    com.russoviller.cryogenic.utils.CryoToast.makeText(
+                                        driverContext,
+                                        driverContext.getString(R.string.apex_driver_import_success, imported.name),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }.onFailure { err ->
+                                    com.russoviller.cryogenic.utils.CryoToast.makeText(
+                                        driverContext,
+                                        driverContext.getString(
+                                            R.string.apex_driver_import_failed,
+                                            err.message ?: err.javaClass.simpleName
+                                        ),
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            }
+                        }
+                    }
+
                     ListSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Middle,
                         unit = AllSettings.vulkanDriver,
                         autoCollapse = false,
-                        items = DriverPluginManager.getDriverList(),
+                        items = driverItems,
                         title = stringResource(R.string.settings_renderer_global_vulkan_driver_title),
                         getItemText = { it.name },
                         getItemId = { it.id },
@@ -183,6 +238,16 @@ fun RendererSettingsScreen(
                             DriverSummaryLayout(it)
                         },
                         trailingIcon = {
+                            IconButton(
+                                onClick = {
+                                    importDriverLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+                                }
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_folder_zip_outlined),
+                                    contentDescription = stringResource(R.string.apex_driver_import_zip)
+                                )
+                            }
                             IconButton(
                                 onClick = {
                                     eventViewModel.sendDLPlugin(
