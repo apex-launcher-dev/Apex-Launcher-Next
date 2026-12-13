@@ -26,8 +26,11 @@ val launcherVersionName = project.findProperty("launcher_version_name") as? Stri
 val defaultOAuthClientID = project.findProperty("oauth_client_id") as? String
 val defaultStorePassword = System.getenv("STORE_PASSWORD")?.takeIf { it.isNotBlank() } ?: project.findProperty("default_store_password") as? String ?: error("The \"default_store_password\" property is not set in gradle.properties.")
 val defaultKeyPassword = System.getenv("KEY_PASSWORD")?.takeIf { it.isNotBlank() } ?: project.findProperty("default_key_password") as? String ?: error("The \"default_key_password\" property is not set in gradle.properties.")
+val apexKeystore = file("apex_launcher.jks")
 val cryogenicKeystore = file("cryogenic_launcher.jks")
-val hasCryogenicKeystore = cryogenicKeystore.isFile
+val activeKeystore = if (apexKeystore.isFile) apexKeystore else cryogenicKeystore
+val activeKeyAlias = if (apexKeystore.isFile) "apex_launcher" else "cryogenic"
+val hasReleaseKeystore = activeKeystore.isFile
 
 val projectArch: String = System.getProperty("arch", "arm64")
 //-Dstorage=is: versão "IS" (arquivos do jogo no armazenamento interno, pasta CryogenicLauncher)
@@ -59,9 +62,9 @@ android {
 
     signingConfigs {
         create("cryogenic") {
-            storeFile = cryogenicKeystore
+            storeFile = activeKeystore
             storePassword = defaultStorePassword
-            keyAlias = "cryogenic"
+            keyAlias = activeKeyAlias
             keyPassword = defaultKeyPassword
         }
     }
@@ -84,7 +87,7 @@ android {
             isShrinkResources = true
             //IS instala ao lado da versão normal (pacote próprio)
             if (storageIS) applicationIdSuffix = ".is"
-            if (hasCryogenicKeystore) signingConfig = signingConfigs.getByName("cryogenic")
+            if (hasReleaseKeystore) signingConfig = signingConfigs.getByName("cryogenic")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -95,7 +98,7 @@ android {
             //debug instala ao lado da versão oficial; IS debug também separada da debug normal
             applicationIdSuffix = if (storageIS) ".is.debug" else ".debug"
             versionNameSuffix = "-debug"
-            if (hasCryogenicKeystore) signingConfig = signingConfigs.getByName("cryogenic")
+            if (hasReleaseKeystore) signingConfig = signingConfigs.getByName("cryogenic")
         }
     }
 

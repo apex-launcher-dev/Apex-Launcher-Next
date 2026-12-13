@@ -122,7 +122,7 @@
     <string name="error_bad_gateway">(%s) The server received an invalid response from an upstream server</string>
     <string name="error_service_unavailable">(%s) The server is temporarily unable to handle the request</string>
     <string name="error_gateway_timeout">(%s) The server did not receive a timely response</string>
-    <string name="welcome_screen_subtitle">Feel the chill of a new experience.</string>
+    <string name="welcome_screen_subtitle">Next-generation power, smooth from the first frame.</string>
     <string name="welcome_screen_title">Welcome!</string>
     <string name="welcome_screen_badge">Made with ♥ for Android</string>
     <string name="welcome_screen_feature_light">Lightweight</string>
@@ -135,7 +135,7 @@
     <string name="welcome_screen_feature_modern_desc">Themes, wallpapers and presets your way.</string>
     <string name="welcome_screen_feature_android_desc">Minecraft Java on your phone, with mods and shaders.</string>
     <string name="welcome_screen_ready_title">All set!</string>
-    <string name="welcome_screen_ready_desc">Tap Get Started and step into the ice.</string>
+    <string name="welcome_screen_ready_desc">Tap Get Started and launch into Minecraft.</string>
     <string name="welcome_screen_ready_terms">Read and accept the terms below to continue.</string>
     <string name="welcome_screen_next">Next</string>
     <string name="welcome_screen_back">Back</string>
@@ -441,7 +441,7 @@
     <string name="game_vulkan_check_title">Vulkan Check</string>
     <string name="game_vulkan_check_text">Check whether your device supports running Minecraft 26.2+ with Vulkan. Results are for reference only.</string>
     <string name="game_vulkan_check_version">Vulkan version: %s</string>
-    <string name="game_vulkan_check_turnip">Using Turnip: %s</string>
+    <string name="game_vulkan_check_turnip">Using custom Vulkan driver (PanVK / Turnip): %s</string>
     <string name="game_vulkan_check_versions">Version support:</string>
     <string name="game_vulkan_check_profile_supp">Supported</string>
     <string name="game_vulkan_check_profile_unsupp">Unsupported</string>

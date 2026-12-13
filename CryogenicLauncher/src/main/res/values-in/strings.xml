@@ -122,7 +122,7 @@
     <string name="error_bad_gateway">(%s) Server menerima respons yang tidak valid dari server lain</string>
     <string name="error_service_unavailable">(%s) Server sementara tidak dapat menangani permintaan</string>
     <string name="error_gateway_timeout">(%s) Server tidak menerima respons tepat waktu</string>
-    <string name="welcome_screen_subtitle">Rasakan sejuknya pengalaman baru.</string>
+    <string name="welcome_screen_subtitle">Performa generasi baru, mulus sejak frame pertama.</string>
     <string name="welcome_screen_title">Selamat datang!</string>
     <string name="welcome_screen_badge">Dibuat dengan ♥ untuk Android</string>
     <string name="welcome_screen_feature_light">Ringan</string>
@@ -135,7 +135,7 @@
     <string name="welcome_screen_feature_modern_desc">Tema, wallpaper, dan preset sesukamu.</string>
     <string name="welcome_screen_feature_android_desc">Minecraft Java di ponsel, dengan mod dan shader.</string>
     <string name="welcome_screen_ready_title">Semua siap!</string>
-    <string name="welcome_screen_ready_desc">Ketuk Mulai dan masuk ke dalam es.</string>
+    <string name="welcome_screen_ready_desc">Ketuk Mulai dan langsung meluncur ke Minecraft.</string>
     <string name="welcome_screen_ready_terms">Baca dan setujui ketentuan di bawah untuk melanjutkan.</string>
     <string name="welcome_screen_next">Berikutnya</string>
     <string name="welcome_screen_back">Kembali</string>
@@ -441,7 +441,7 @@
     <string name="game_vulkan_check_title">Cek Vulkan</string>
     <string name="game_vulkan_check_text">Periksa apakah perangkat kamu bisa menjalankan Minecraft 26.2+ dengan Vulkan. Hasil ini hanya untuk referensi saja.</string>
     <string name="game_vulkan_check_version">Versi Vulkan: %s</string>
-    <string name="game_vulkan_check_turnip">Menggunakan Turnip: %s</string>
+    <string name="game_vulkan_check_turnip">Menggunakan driver Vulkan kustom (PanVK / Turnip): %s</string>
     <string name="game_vulkan_check_versions">Dukungan per versi:</string>
     <string name="game_vulkan_check_profile_supp">Didukung</string>
     <string name="game_vulkan_check_profile_unsupp">Tidak didukung</string>

@@ -583,17 +583,6 @@ fun MainScreen(
                             translationX = contentShift.value
                         }
                 ) {
-                    val bannerContext = androidx.compose.ui.platform.LocalContext.current
-                    com.russoviller.cryogenic.legal.CryoUnofficialBanner(
-                        openLink = { url ->
-                            runCatching {
-                                bannerContext.startActivity(
-                                    android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
-                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
-                            }
-                        }
-                    )
                     TopBar(
                         modifier = Modifier
                             .fillMaxWidth()

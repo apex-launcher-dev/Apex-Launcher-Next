@@ -225,6 +225,11 @@ fun RendererSettingsScreen(
                         }
                     }
 
+                    val selectedDriverId = AllSettings.vulkanDriver.state
+                    val selectedDriverObj = remember(driverItems, selectedDriverId) {
+                        driverItems.find { it.id == selectedDriverId }
+                    }
+
                     ListSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Middle,
@@ -238,6 +243,21 @@ fun RendererSettingsScreen(
                             DriverSummaryLayout(it)
                         },
                         trailingIcon = {
+                            if (selectedDriverObj?.isImportedZip == true) {
+                                IconButton(
+                                    onClick = {
+                                        if (DriverPluginManager.deleteImportedDriver(driverContext, selectedDriverObj.id)) {
+                                            driverListRevision++
+                                            AllSettings.vulkanDriver.save(DriverPluginManager.defaultDriverIdForGpu())
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_delete_outlined),
+                                        contentDescription = stringResource(R.string.apex_driver_delete_imported)
+                                    )
+                                }
+                            }
                             IconButton(
                                 onClick = {
                                     importDriverLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
@@ -467,11 +487,19 @@ fun RendererSummaryLayout(renderer: RendererInterface) {
 
 @Composable
 fun DriverSummaryLayout(driver: Driver) {
-    with(driver) {
-        summary?.let { text ->
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        driver.summary?.let { text ->
             Text(
-                modifier = Modifier.alpha(0.7f),
-                text = text, style = MaterialTheme.typography.labelSmall
+                modifier = Modifier.alpha(0.75f),
+                text = text,
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
+        if (driver.sha256.isNotBlank()) {
+            Text(
+                modifier = Modifier.alpha(0.55f),
+                text = stringResource(R.string.apex_driver_sha256, driver.sha256.take(16)),
+                style = MaterialTheme.typography.labelSmall
             )
         }
     }

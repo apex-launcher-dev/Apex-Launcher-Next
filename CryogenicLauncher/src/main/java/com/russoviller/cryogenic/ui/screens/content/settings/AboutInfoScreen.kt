@@ -520,7 +520,10 @@ private fun CryoAboutHeader(
             horizontalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             CryoLogo(modifier = Modifier.size(84.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 CryoAnimatedTitle(text = "APEX", fontSize = 26)
                 Text(
                     text = stringResource(R.string.about_launcher_version, BuildConfig.VERSION_NAME),
@@ -533,7 +536,6 @@ private fun CryoAboutHeader(
                     color = scheme.primary
                 )
             }
-            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             com.russoviller.cryogenic.ui.components.CryoButton(
                 onClick = { openLink(com.russoviller.cryogenic.path.URL_PROJECT) }
             ) {

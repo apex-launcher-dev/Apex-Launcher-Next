@@ -38,6 +38,7 @@ sealed interface VCOperation {
      */
     data class Result(
         val data: VulkanCapabilities?,
-        val useTurnip: Boolean = false
+        val useTurnip: Boolean = false,
+        val driverName: String? = null
     ): VCOperation
 }

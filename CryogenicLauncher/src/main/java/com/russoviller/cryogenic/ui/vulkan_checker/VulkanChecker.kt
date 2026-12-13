@@ -167,8 +167,13 @@ fun VulkanChecker(
 
                                         //版本号
                                         Text(stringResource(R.string.game_vulkan_check_version, data.versionString))
-                                        //是否使用 Turnip
-                                        Text(stringResource(R.string.game_vulkan_check_turnip, operation.useTurnip))
+                                        //是否使用自定义驱动 (PanVK / Turnip)
+                                        val driverLabel = if (operation.useTurnip && !operation.driverName.isNullOrBlank()) {
+                                            "${operation.useTurnip} (${operation.driverName})"
+                                        } else {
+                                            operation.useTurnip.toString()
+                                        }
+                                        Text(stringResource(R.string.game_vulkan_check_turnip, driverLabel))
 
                                         //各功能/扩展的支持情况与版本依赖标注
                                         TextGroup(text = stringResource(R.string.game_vulkan_check_extensions)) {

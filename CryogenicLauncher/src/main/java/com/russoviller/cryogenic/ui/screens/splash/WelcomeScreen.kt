@@ -980,7 +980,7 @@ private fun StepFeatures(time: State<Float>, active: Boolean, landscape: Boolean
         Spacer(modifier = Modifier.height(12.dp))
         val items = listOf(
             Triple(R.drawable.ic_bolt, R.string.welcome_screen_feature_light, R.string.welcome_screen_feature_light_desc),
-            Triple(R.drawable.ic_cryo_snowflake, R.string.welcome_screen_feature_modern, R.string.welcome_screen_feature_modern_desc),
+            Triple(R.drawable.ic_styler, R.string.welcome_screen_feature_modern, R.string.welcome_screen_feature_modern_desc),
             Triple(R.drawable.ic_android_filled, R.string.welcome_screen_feature_android, R.string.welcome_screen_feature_android_desc)
         )
         if (landscape) {

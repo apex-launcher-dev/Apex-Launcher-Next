@@ -210,8 +210,8 @@ fun CryoAnimatedLogo(modifier: Modifier = Modifier) {
     val pulse = if (!CryoTheme.inGame) {
         val transition = rememberInfiniteTransition(label = "apex_logo_pulse")
         transition.animateFloat(
-            initialValue = 0.96f,
-            targetValue = 1.04f,
+            initialValue = 0.92f,
+            targetValue = 1.00f,
             animationSpec = infiniteRepeatable(
                 animation = tween(durationMillis = 2200, easing = LinearEasing),
                 repeatMode = androidx.compose.animation.core.RepeatMode.Reverse

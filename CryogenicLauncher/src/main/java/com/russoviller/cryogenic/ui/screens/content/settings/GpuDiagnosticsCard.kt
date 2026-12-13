@@ -19,25 +19,29 @@
 package com.russoviller.cryogenic.ui.screens.content.settings
 
 import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.game.plugin.driver.DriverPluginManager
@@ -46,6 +50,7 @@ import com.russoviller.cryogenic.game.renderer.mali.MaliAdvisoryKey
 import com.russoviller.cryogenic.game.renderer.mali.MaliRendererAdvisor
 import com.russoviller.cryogenic.path.PathManager
 import com.russoviller.cryogenic.setting.AllSettings
+import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.CardPosition
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.SettingsCard
 import com.russoviller.cryogenic.ui.screens.content.settings.layouts.SettingsCardColumn
@@ -242,37 +247,36 @@ fun GpuDiagnosticsCard(
                     )
 
                     if (preset.advisoryKeys.isNotEmpty() || preset.notes.isNotEmpty()) {
-                        Surface(
-                            shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.5f)
+                        val advisoryShape = RoundedCornerShape(14.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(advisoryShape)
+                                .background(CryoGlassColors.Deep.copy(alpha = 0.45f))
+                                .border(1.dp, CryoGlassColors.Ice.copy(alpha = 0.22f), advisoryShape)
+                                .padding(all = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(all = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                if (preset.advisoryKeys.isNotEmpty()) {
-                                    preset.advisoryKeys.forEach { key ->
-                                        val localizedNote = resolveAdvisoryText(
-                                            key = key,
-                                            gpu = gpu,
-                                            heapCapMb = preset.recommendedMaxHeapMb
-                                        )
-                                        Text(
-                                            text = "• $localizedNote",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                } else {
-                                    preset.notes.forEach { note ->
-                                        Text(
-                                            text = "• $note",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
+                            if (preset.advisoryKeys.isNotEmpty()) {
+                                preset.advisoryKeys.forEach { key ->
+                                    val localizedNote = resolveAdvisoryText(
+                                        key = key,
+                                        gpu = gpu,
+                                        heapCapMb = preset.recommendedMaxHeapMb
+                                    )
+                                    Text(
+                                        text = "• $localizedNote",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            } else {
+                                preset.notes.forEach { note ->
+                                    Text(
+                                        text = "• $note",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                             }
                         }
@@ -373,7 +377,9 @@ private fun DiagnosticRow(
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.labelLarge
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f)
         )
     }
 }

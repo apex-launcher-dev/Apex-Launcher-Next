@@ -549,7 +549,10 @@ class MainActivity : BaseAppCompatActivity() {
     private suspend fun checkVulkan(version: Version) {
         withContext(Dispatchers.Main) {
             val (result, useTurnip) = vulkanCheckerViewModel.check(version)
-            vulkanCheckerViewModel.changeOperation(VCOperation.Result(result, useTurnip))
+            val driverName = runCatching {
+                com.russoviller.cryogenic.game.plugin.driver.DriverPluginManager.getDriver(version.getDriver()).name
+            }.getOrNull()
+            vulkanCheckerViewModel.changeOperation(VCOperation.Result(result, useTurnip, driverName))
         }
     }
 
