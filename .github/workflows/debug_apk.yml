@@ -92,6 +92,13 @@ jobs:
         if: matrix.arch == 'arm64' && matrix.storage == ''
         run: python3 scripts/apex_audit.py
 
+      - name: Cache Maven Robolectric artifacts
+        if: matrix.arch == 'arm64' && matrix.storage == ''
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: m2-robolectric-${{ runner.os }}-sdk34
+
       - name: Run Apex Compose UI, GPU & driver unit tests
         if: matrix.arch == 'arm64' && matrix.storage == ''
         run: |
@@ -102,7 +109,9 @@ jobs:
             --tests "com.russoviller.cryogenic.game.renderer.mali.MaliGpuTuningTest" \
             --tests "com.russoviller.cryogenic.game.launch.MaliLaunchEnvTest" \
             --tests "com.russoviller.cryogenic.viewmodel.CryoVersionCodeTest" \
-            -Darch=arm64 --stacktrace
+            -Darch=arm64 \
+            -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 \
+            --stacktrace
 
       - name: Build
         run: |

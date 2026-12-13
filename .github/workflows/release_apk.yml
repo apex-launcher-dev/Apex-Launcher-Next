@@ -93,6 +93,12 @@ jobs:
           fi
           printf '%s' "$APEX_KEYSTORE_BASE64" | base64 -d > CryogenicLauncher/apex_launcher.jks
 
+      - name: Cache Maven Robolectric artifacts
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: m2-robolectric-${{ runner.os }}-sdk34
+
       - name: Run Compose UI, GPU, PanVK & Upgrade Unit Tests
         run: |
           chmod +x gradlew
@@ -102,7 +108,9 @@ jobs:
             --tests "com.russoviller.cryogenic.game.renderer.mali.MaliGpuTuningTest" \
             --tests "com.russoviller.cryogenic.game.launch.MaliLaunchEnvTest" \
             --tests "com.russoviller.cryogenic.viewmodel.CryoVersionCodeTest" \
-            -Darch=arm64 --stacktrace
+            -Darch=arm64 \
+            -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 \
+            --stacktrace
 
       - name: Build Single Final Release APK (arm64-v8a)
         run: |
