@@ -26,7 +26,7 @@ class HudSchemeMismatchException(val found: HudFormat, val target: HudScheme) :
 
 val HudScheme.title: String
     get() = when (this) {
-        HudScheme.CRYOGENIC -> "Cryogenic"
+        HudScheme.CRYOGENIC -> "Apex"
         HudScheme.FCL -> "FCL"
         HudScheme.POJARUSH -> "PojaRush"
     }

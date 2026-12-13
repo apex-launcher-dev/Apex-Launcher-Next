@@ -38,10 +38,10 @@ object CryoDiscordPresence {
     private const val HANDLER_PID = 1
     private const val LARGE_IMAGE_KEY = "cryogenic"
     private const val LARGE_IMAGE_ASSET_ID = 1569439131594002493L
-    private const val LARGE_IMAGE_TEXT = "Cryogenic Launcher"
+    private const val LARGE_IMAGE_TEXT = "Apex Launcher"
     /** Botão do status: leva às versões do Launcher no GitHub. */
     private const val DOWNLOAD_LABEL = "Baixar"
-    private const val DOWNLOAD_URL = "https://github.com/RussoViller/Cryogenic-Launcher/releases"
+    private const val DOWNLOAD_URL = "https://github.com/apex-launcher-dev/Apex-Launcher-Next/releases"
     private const val MIN_SEND_INTERVAL_MS = 4_500L
     private const val RATE_LIMIT_BACKOFF_MS = 20_000L
     private const val MAX_TRACKED_FRAMES = 16
@@ -640,9 +640,9 @@ object CryoDiscordPresence {
             else -> imageMode
         }
         val activity = JSONObject()
-            .put("name", if (usingMinecraft) "Minecraft" else "Cryogenic Launcher")
+            .put("name", if (usingMinecraft) "Minecraft" else "Apex Launcher")
             .put("type", 0)
-            .put("details", fit(details, "Cryogenic Launcher"))
+            .put("details", fit(details, "Apex Launcher"))
         //No jogo, a segunda linha só existe quando há um servidor/mundo (ou música) para mostrar.
         //O Discord só tem duas linhas de texto: a música divide a segunda com o que já estava lá.
         val music = listeningText()

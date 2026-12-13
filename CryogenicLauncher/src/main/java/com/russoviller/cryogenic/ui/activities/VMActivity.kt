@@ -1080,7 +1080,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         SdlBridge.prepareSurface(this, nativeSurface, gameView()?.parent as? ViewGroup, source)
         //游戏请求 GLFW direct gamepad 时的通知接收方
         CallbackBridge.setDirectGamepadEnableHandler {
-            LoggerBridge.append("CryogenicLauncher: Direct gamepad handler enabled")
+            LoggerBridge.append("ApexLauncher: Direct gamepad handler enabled")
         }
         if (vmViewModel.isRunning) {
             ZLBridge.setupBridgeWindow(nativeSurface)
@@ -1202,7 +1202,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
                             setOnApplyWindowInsetsListener(imeInsetsListener)
                         }.also { view ->
                             gameSurfaceView = view
-                            LoggerBridge.append("CryogenicLauncher: game surface = SurfaceView")
+                            LoggerBridge.append("ApexLauncher: game surface = SurfaceView")
                             applyMaxRefreshRatePolicy()
                         }
                     } else {

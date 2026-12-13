@@ -90,7 +90,7 @@
     <string name="crash_singnal_message">JVM aborted due to fatal signal %d.</string>
     <string name="crash_exit_note">For details on the cause, please check the log file. If you are unable to resolve the issue yourself, please send the log file to someone who can analyze it. They may be able to help you diagnose and fix the problem. Please do not take a screenshot of the current screen, as screenshots may not provide sufficient information to resolve the issue.</string>
     <string name="crash_type">Crash Type: %s</string>
-    <string name="crash_type_launcher">Oh no! The launcher crashed. Contact the CRYOGENIC LAUNCHER developer or check the logs to fix this problem</string>
+    <string name="crash_type_launcher">Oh no! The launcher crashed. Contact the Apex Launcher developer or check the logs to fix this problem</string>
     <string name="crash_type_game">Game Crash</string>
     <string name="crash_share_logs">Share Logs</string>
     <string name="crash_restart">Restart</string>
@@ -730,7 +730,7 @@
     <string name="versions_config_microphone_check_summary">Check whether the system microphone is available or confirm that the launcher has been granted microphone permission. This check ensures that you can use mods like Simple Voice Chat that require a microphone.</string>
     <string name="versions_export">Export Modpack</string>
     <string name="versions_export_type_mcbbs">MCBBS Modpack</string>
-    <string name="versions_export_type_mcbbs_summary">Can be imported by Cryogenic, HMCL and other launchers</string>
+    <string name="versions_export_type_mcbbs_summary">Can be imported by Apex, HMCL and other launchers</string>
     <string name="versions_export_type_modrinth">Modrinth Modpack</string>
     <string name="versions_export_type_summary_common">Can be imported by common third-party launchers</string>
     <string name="versions_export_type_curseforge">CurseForge Modpack</string>
@@ -1608,7 +1608,7 @@
     <string name="cryo_credit_elyby">Ely.by account login through the official authentication server (authlib-injector)</string>
     <string name="cryo_update_kicker">SYSTEM // UPDATES</string>
     <string name="cryo_update_title">Launcher updates</string>
-    <string name="cryo_update_summary">The Launcher checks the Cryogenic Launcher GitHub releases and notifies you when a new version is available.</string>
+    <string name="cryo_update_summary">The Launcher checks the Apex Launcher GitHub releases and notifies you when a new version is available.</string>
     <string name="cryo_update_auto">Check automatically when the Launcher opens</string>
     <string name="cryo_update_check">Check for updates</string>
     <string name="cryo_update_releases">View releases on GitHub</string>
@@ -1752,7 +1752,7 @@
     <string name="cryo_shortcut_favorites">Favorites</string>
     <string name="cryo_hero_wallpaper_title">Home panel wallpaper</string>
     <string name="cryo_hero_wallpaper_summary">Image, GIF or video just for this panel. Videos are always muted, and the opacity here is separate from the Launcher background opacity.</string>
-    <string name="cryo_hero_wallpaper_state_default">Using the default Cryogenic image</string>
+    <string name="cryo_hero_wallpaper_state_default">Using the default Apex image</string>
     <string name="cryo_hero_wallpaper_state_video">Current wallpaper: video (muted)</string>
     <string name="cryo_hero_wallpaper_restore">Use default</string>
     <string name="cryo_hero_wallpaper_opacity">Wallpaper opacity</string>
@@ -1760,10 +1760,10 @@
     <string name="cryo_discord_summary">Shows on your Discord profile when you are in the Launcher or playing, with version and loader. Uses the Discord app installed on this phone, without asking for login or password.</string>
     <string name="cryo_discord_not_installed">The Discord app was not found on this phone. Install Discord to show your activity.</string>
     <string name="cryo_discord_app_id_title">Discord application ID (optional)</string>
-    <string name="cryo_discord_in_launcher">In Cryogenic Launcher</string>
+    <string name="cryo_discord_in_launcher">In Apex Launcher</string>
     <string name="cryo_discord_state_menu">Choosing what to play</string>
     <string name="cryo_discord_playing_details">Playing Minecraft %1$s</string>
-    <string name="cryo_discord_playing_state">%1$s · %2$s · via Cryogenic Launcher</string>
+    <string name="cryo_discord_playing_state">%1$s · %2$s · via Apex Launcher</string>
     <string name="cryo_discord_state_server">On server: %1$s</string>
     <string name="cryo_discord_state_singleplayer">Singleplayer</string>
     <string name="cryo_discord_server_lan">LAN server</string>
@@ -1771,7 +1771,7 @@
     <string name="cryo_discord_show_server_title">Show server</string>
     <string name="cryo_discord_show_server_summary">Shows on Discord the server you are playing on. IP addresses and local network servers appear as private.</string>
     <string name="cryo_credits_title">Credits and contributors</string>
-    <string name="cryo_credits_summary">Cryogenic Launcher exists thanks to these open source projects. Tap a card to open the project.</string>
+    <string name="cryo_credits_summary">Apex Launcher (based on Cryogenic Launcher by RussoViller) exists thanks to these open source projects. Tap a card to open the project.</string>
     <string name="cryo_credit_zl2">Base of Cryogenic: interface, version management, downloads and control system</string>
     <string name="cryo_credit_pojav">Minecraft Java launch backend on Android</string>
     <string name="cryo_credit_fcl">Incorporated code and implementation references</string>
@@ -2084,7 +2084,7 @@
     <string name="cryo_presets_importing">Importing preset…</string>
     <string name="cryo_presets_exported">Preset exported as a .cryo file!</string>
     <string name="cryo_presets_imported">Preset imported! Tap Apply preset to use it.</string>
-    <string name="cryo_presets_import_invalid">This file is not a Cryogenic preset (.cryo).</string>
+    <string name="cryo_presets_import_invalid">This file is not an Apex preset (.cryo).</string>
     <string name="cryo_nav_donate">Donate</string>
     <string name="cryo_donate_title">Support Cryogenic</string>
     <string name="cryo_donate_summary">Your donation helps keep Cryogenic Launcher free and getting better. Thank you! ❤</string>
@@ -2573,7 +2573,7 @@
     <string name="cryo_gamepad_test_hint">Press the buttons and move the sticks: everything Android receives from the controller shows up here</string>
     <string name="cryo_gamepad_test_pressed">Pressed: %1$s</string>
     <string name="cryo_gamepad_test_last">Last signal: %1$s</string>
-    <string name="cryo_is_permission">This is the IS version of Cryogenic Launcher: game files (versions, mods, worlds, resource packs) are stored in the CryogenicLauncher folder of internal storage. Allow access to all files so the launcher can use that folder. Without it, files stay in the app folder (Android/data).</string>
+    <string name="cryo_is_permission">This is the IS version of Apex Launcher: game files (versions, mods, worlds, resource packs) are stored in the ApexLauncher folder of internal storage. Allow access to all files so the launcher can use that folder. Without it, files stay in the app folder (Android/data).</string>
     <string name="cryo_chunks_tool_shapes">Shapes</string>
     <string name="cryo_chunks_shape_rect">Square</string>
     <string name="cryo_chunks_shape_circle">Circle</string>
@@ -2791,7 +2791,7 @@
     <string name="cryo_configs_import">Import settings (.cryoconf)</string>
     <string name="cryo_configs_imported">Settings imported! Tap Apply settings to use them.</string>
     <string name="cryo_configs_import_wrong">Only .cryoconf files can be imported here.</string>
-    <string name="cryo_configs_import_invalid">This file is not valid Cryogenic settings.</string>
+    <string name="cryo_configs_import_invalid">This file is not valid Apex settings.</string>
     <string name="cryo_configs_saved">Settings saved!</string>
     <string name="cryo_configs_delete_confirm">Delete the settings \"%1$s\"? This cannot be undone.</string>
     <string name="cryo_configs_note">Saved settings stay in the launcher. Export them to take them to another phone or keep a backup.</string>
@@ -2880,7 +2880,7 @@
     <string name="cryo_hud_edit_in">Edit (%1$s)</string>
     <string name="cryo_hud_import_denied">Import denied</string>
     <string name="cryo_hud_import_mismatch">This HUD belongs to the %1$s system, it does not work in the %2$s system.</string>
-    <string name="cryo_hud_import_not_pojav">This HUD is already in the Cryogenic format. Use the normal Import button.</string>
+    <string name="cryo_hud_import_not_pojav">This HUD is already in the Apex format. Use the normal Import button.</string>
     <string name="cryo_hud_import_scheme">Import %1$s HUD</string>
     <string name="cryo_hud_list_fcl">FCL HUDs</string>
     <string name="cryo_hud_list_pojarush">PojaRush HUDs</string>
@@ -2893,7 +2893,7 @@
     <string name="cryo_hud_scheme_title">HUD system</string>
     <string name="cryo_hud_template">Start from</string>
     <string name="cryo_hud_template_empty">Empty</string>
-    <string name="cryo_hud_template_starter">Cryogenic starter</string>
+    <string name="cryo_hud_template_starter">Apex starter</string>
     <string name="hude_act_hide_hud">Hide HUD</string>
     <string name="hude_act_keyboard">Keyboard</string>
     <string name="hude_act_menu">Menu</string>
@@ -3048,7 +3048,7 @@
     <string name="hude_move_bar">Move</string>
     <string name="hude_show_bar">Show toolbar</string>
     <string name="cryo_hud_import_sub">File .json or .zip (with images)</string>
-    <string name="cryo_hud_convert_sub">Converted automatically to the Cryogenic format</string>
+    <string name="cryo_hud_convert_sub">Converted automatically to the Apex format</string>
     <string name="cryo_cf_key_title">CurseForge API key</string>
     <string name="cryo_cf_key_summary">With your own key the CurseForge page loads straight from CurseForge (fast, live download counts) and every download counts for the author. Without it, a slower mirror is used.</string>
     <string name="cryo_cf_key_testing">Testing the key…</string>

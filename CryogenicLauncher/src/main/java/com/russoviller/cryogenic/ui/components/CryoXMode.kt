@@ -829,7 +829,7 @@ private fun XModeDock(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "CRYOGENIC",
+                    text = "APEX",
                     style = MaterialTheme.typography.titleLarge.copy(
                         brush = Brush.verticalGradient(listOf(Color.White, ice)),
                         fontStyle = FontStyle.Italic,

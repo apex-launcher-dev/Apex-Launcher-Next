@@ -592,8 +592,8 @@ private fun WelcomeCutscene(
                 )
                 Spacer(modifier = Modifier.height(18.dp))
 
-                // CRYOGENIC caindo letra por letra
-                val word = "CRYOGENIC"
+                // APEX caindo letra por letra
+                val word = "APEX"
                 val titleBrush = Brush.linearGradient(listOf(frost, ice, aurora))
                 Row {
                     word.forEachIndexed { i, ch ->
@@ -805,7 +805,7 @@ private fun WelcomeSteps(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "❄  CRYOGENIC  ·  ${BuildConfig.VERSION_NAME}",
+                    text = "✦  APEX  ·  ${BuildConfig.VERSION_NAME}",
                     color = CryoGlassColors.Frost.copy(alpha = 0.7f),
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace,
@@ -1185,7 +1185,7 @@ private fun ShimmerWordmark(modifier: Modifier, time: State<Float>, fontSize: an
                     )
                 }
             },
-        text = "CRYOGENIC",
+        text = "APEX",
         maxLines = 1,
         style = TextStyle(
             brush = Brush.linearGradient(listOf(CryoGlassColors.Frost, ice, CryoGlassColors.Aurora)),

@@ -4,20 +4,20 @@ package com.russoviller.cryogenic.hud
 object HudDefaults {
     private fun k(name: String) = HudAction.Key(HudKeys.byName("GLFW_KEY_$name")!!.glfw)
 
-    fun starter(scheme: HudScheme, name: String = "Cryogenic Starter", author: String = "Cryogenic Launcher"): HudLayout {
+    fun starter(scheme: HudScheme, name: String = "Apex Starter", author: String = "Apex Launcher"): HudLayout {
         val main = if (scheme == HudScheme.FCL) "cryo-main" else "main"
         val more = if (scheme == HudScheme.FCL) "cryo-more" else "more"
         val style = when (scheme) {
             HudScheme.FCL -> HudStyle(
                 fill = 0x55101C2C, fillPressed = 0xAA7FD8FF.toInt(), stroke = 0xCC7FD8FF.toInt(), strokePressed = 0xFFFFFFFF.toInt(),
-                strokeDp = 1.5f, radiusDp = 12f, textSp = 13f, name = "Cryogenic"
+                strokeDp = 1.5f, radiusDp = 12f, textSp = 13f, name = "Apex"
             )
             else -> HudStyle(
                 fill = 0x55101C2C, fillPressed = 0xAA7FD8FF.toInt(), stroke = 0xCC7FD8FF.toInt(), strokePressed = 0xCC7FD8FF.toInt(),
                 strokeDp = 1.5f, radiusDp = 12f, textSp = 14f
             )
         }
-        val round = style.copy(radiusDp = 500f, name = if (scheme == HudScheme.FCL) "Cryogenic Round" else "")
+        val round = style.copy(radiusDp = 500f, name = if (scheme == HudScheme.FCL) "Apex Round" else "")
         fun h(f: Float) = HudSize(null, f, false)
         fun btn(
             id: String, text: String, x: Float, y: Float, size: Float, vis: HudVisibility = HudVisibility.IN_GAME,
@@ -75,12 +75,12 @@ object HudDefaults {
             style = HudStyle(
                 fill = 0x33101C2C, stroke = 0xAA7FD8FF.toInt(), strokePressed = 0xAA7FD8FF.toInt(), strokeDp = 2f, radiusDp = 500f,
                 knobRatio = 0.42f, knobFill = 0xAA7FD8FF.toInt(), knobStroke = 0xFFFFFFFF.toInt(),
-                name = if (scheme == HudScheme.FCL) "Cryogenic Rocker" else ""
+                name = if (scheme == HudScheme.FCL) "Apex Rocker" else ""
             )
         )
         val layers = listOf(
-            HudLayer(main, if (scheme == HudScheme.FCL) "Cryogenic" else main, true),
-            HudLayer(more, if (scheme == HudScheme.FCL) "Cryogenic +" else more, false)
+            HudLayer(main, if (scheme == HudScheme.FCL) "Apex" else main, true),
+            HudLayer(more, if (scheme == HudScheme.FCL) "Apex +" else more, false)
         )
         return HudLayout(scheme, name, author, "1.0", "", layers, buttons, listOf(stick))
     }

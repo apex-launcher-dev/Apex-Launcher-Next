@@ -201,44 +201,35 @@ fun CryoLogo(modifier: Modifier = Modifier, floating: Boolean = false) {
     )
 }
 
-/** Quantidade de quadros em [R.drawable.img_cryo_logo_frames] (folha 64x64 px por quadro, lado a lado). */
-private const val CRYO_LOGO_FRAMES = 32
-private const val CRYO_LOGO_FRAME_PX = 64
-private const val CRYO_LOGO_FRAME_NANOS = 80_000_000L
-
 /**
- * Logo animada do Cryogenic (versão em sprite sheet do GIF oficial: 32 quadros, 80 ms cada).
- * Desenhada com filtro "nearest" para manter a pixel art nítida em qualquer tamanho.
- * Pausa enquanto o jogo está em execução e quando o app não está desenhando quadros.
+ * Animated Apex brand emblem for sidebar header.
+ * Uses Apex's own logo asset with a subtle breathing pulse (pauses while in-game).
  */
 @Composable
 fun CryoAnimatedLogo(modifier: Modifier = Modifier) {
-    val sheet = ImageBitmap.imageResource(R.drawable.img_cryo_logo_frames)
-    val frames = remember(sheet) { (sheet.width / CRYO_LOGO_FRAME_PX).coerceIn(1, CRYO_LOGO_FRAMES) }
-    val frame = remember { mutableIntStateOf(0) }
-    LaunchedEffect(frames) {
-        var start = -1L
-        while (true) {
-            val now = withFrameNanos { it }
-            if (start < 0L) start = now
-            if (!CryoTheme.inGame) {
-                frame.intValue = (((now - start) / CRYO_LOGO_FRAME_NANOS) % frames).toInt()
-            }
-            delay(if (CryoTheme.inGame) 500L else 40L)
-        }
-    }
-    Canvas(modifier = modifier.clip(CircleShape)) {
-        val w = size.width.roundToInt()
-        val h = size.height.roundToInt()
-        if (w <= 0 || h <= 0) return@Canvas
-        drawImage(
-            image = sheet,
-            srcOffset = IntOffset(frame.intValue * CRYO_LOGO_FRAME_PX, 0),
-            srcSize = IntSize(CRYO_LOGO_FRAME_PX, CRYO_LOGO_FRAME_PX),
-            dstSize = IntSize(w, h),
-            filterQuality = FilterQuality.None
+    val pulse = if (!CryoTheme.inGame) {
+        val transition = rememberInfiniteTransition(label = "apex_logo_pulse")
+        transition.animateFloat(
+            initialValue = 0.96f,
+            targetValue = 1.04f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2200, easing = LinearEasing),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+            ),
+            label = "apex_logo_scale"
         )
-    }
+    } else null
+    Image(
+        modifier = modifier
+            .graphicsLayer {
+                val s = pulse?.value ?: 1f
+                scaleX = s
+                scaleY = s
+            }
+            .clip(CircleShape),
+        painter = BitmapPainter(ImageBitmap.imageResource(R.drawable.img_apex_brand), filterQuality = FilterQuality.High),
+        contentDescription = "Apex Launcher"
+    )
 }
 
 @Composable

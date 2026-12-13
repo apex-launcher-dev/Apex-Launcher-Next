@@ -325,7 +325,7 @@ private fun CryoBrandHeader(version: String) {
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
-                text = "Cryogenic",
+                text = "Apex",
                 style = MaterialTheme.typography.titleSmall.copy(
                     brush = Brush.verticalGradient(listOf(Color.White, CryoGlassColors.IceSoft)),
                     fontSize = 15.sp,

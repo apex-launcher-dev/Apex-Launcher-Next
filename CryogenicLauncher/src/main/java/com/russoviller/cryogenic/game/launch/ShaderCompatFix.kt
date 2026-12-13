@@ -94,7 +94,7 @@ object ShaderCompatFix {
             return false
         }
         val format = found.second
-        val meta = """{"pack":{"description":"Cryogenic Launcher: shader fix for Mali and other strict GPUs","min_format":$format,"max_format":$format}}"""
+        val meta = """{"pack":{"description":"Apex Launcher: shader fix for Mali and other strict GPUs","min_format":$format,"max_format":$format}}"""
         writeIfChanged(File(packDir, "pack.mcmeta"), meta)
         writeIfChanged(File(packDir, SHADER_PATH), patched)
         enableInOptions(File(gameDir, "options.txt"))

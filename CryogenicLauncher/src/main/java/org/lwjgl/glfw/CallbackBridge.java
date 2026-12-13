@@ -90,7 +90,7 @@ public class CallbackBridge {
     @Keep
     public static boolean notifyLauncher(int type, int... action) {
         if (action == null || action.length == 0) {
-            LoggerBridge.append("CryogenicLauncher: SDL notification has no action");
+            LoggerBridge.append("ApexLauncher: SDL notification has no action");
             return false;
         }
         switch (type) {
@@ -100,13 +100,13 @@ public class CallbackBridge {
                         return true;
                     }
                     try {
-                        LoggerBridge.append("CryogenicLauncher: loading SDL3");
+                        LoggerBridge.append("ApexLauncher: loading SDL3");
                         System.loadLibrary("SDL3");
-                        LoggerBridge.append("CryogenicLauncher: loading SDL2");
+                        LoggerBridge.append("ApexLauncher: loading SDL2");
                         System.loadLibrary("SDL2");
-                        LoggerBridge.append("CryogenicLauncher: setting up SDL JNI");
+                        LoggerBridge.append("ApexLauncher: setting up SDL JNI");
                         SdlBridge.setupJNI();
-                        LoggerBridge.append("CryogenicLauncher: binding SDL surface");
+                        LoggerBridge.append("ApexLauncher: binding SDL surface");
                         SdlBridge.setSdlEnabled(true);
                         SDLSurface surface = SDLActivity.getSDLSurface();
                         if (surface != null) {
@@ -115,14 +115,14 @@ public class CallbackBridge {
                                 surface.nativeResize(windowWidth, windowHeight);
                             }
                         }
-                        LoggerBridge.append("CryogenicLauncher: SDL support enabled!");
+                        LoggerBridge.append("ApexLauncher: SDL support enabled!");
                         return true;
                     } catch (Throwable e) {
                         SdlBridge.setSdlEnabled(false);
                         SdlBridge.clearSdlInitialized();
                         StringWriter trace = new StringWriter();
                         e.printStackTrace(new PrintWriter(trace));
-                        LoggerBridge.append("CryogenicLauncher: SDL launcher integration is unavailable:\n" + trace);
+                        LoggerBridge.append("ApexLauncher: SDL launcher integration is unavailable:\n" + trace);
                     }
                 }
                 if (action[0] == ACTION_SEND_TEXTBOX_RECT) {
@@ -500,7 +500,7 @@ public class CallbackBridge {
     @SuppressWarnings("unused")
     @Keep
     private static void onDirectInputEnable() {
-        LoggerBridge.append("CryogenicLauncher: Direct gamepad input enabled");
+        LoggerBridge.append("ApexLauncher: Direct gamepad input enabled");
         sGamepadDirectInput = true;
         DirectGamepadEnableHandler enableHandler =
                 sDirectGamepadEnableHandler == null ? null : sDirectGamepadEnableHandler.get();

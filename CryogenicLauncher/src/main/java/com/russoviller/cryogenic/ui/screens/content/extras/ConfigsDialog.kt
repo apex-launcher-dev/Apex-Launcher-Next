@@ -622,7 +622,7 @@ private fun HudChooser(
                             .border(1.dp, CryoGlassColors.Aurora.copy(alpha = 0.6f), RoundedCornerShape(50))
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                         text = when (hud.scheme) {
-                            HudScheme.CRYOGENIC -> "Cryogenic"
+                            HudScheme.CRYOGENIC -> "Apex"
                             HudScheme.FCL -> "FCL"
                             HudScheme.POJARUSH -> "PojaRush"
                         },

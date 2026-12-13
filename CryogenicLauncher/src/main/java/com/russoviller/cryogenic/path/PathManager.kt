@@ -78,7 +78,7 @@ class PathManager {
         private fun internalStorageDir(context: Context): File? {
             if (!isInternalStorageBuild) return null
             if (!com.russoviller.cryogenic.utils.hasAllFilesAccess(context)) return null
-            val dir = File(Environment.getExternalStorageDirectory(), "CryogenicLauncher")
+            val dir = File(Environment.getExternalStorageDirectory(), "ApexLauncher")
             return if ((dir.isDirectory || dir.mkdirs()) && dir.canWrite()) dir else {
                 Logger.warning(TAG, "Internal storage dir is not writable: ${dir.absolutePath}")
                 null

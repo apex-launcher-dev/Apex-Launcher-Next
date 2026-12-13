@@ -15,7 +15,7 @@ enum class HudScheme(val id: String, val folder: String) {
 
 /** Formato reconhecido de um arquivo de HUD. */
 enum class HudFormat(val label: String) {
-    CRYOGENIC("Cryogenic"),
+    CRYOGENIC("Apex"),
     POJAV("Zalith 1 / Pojav / Mojo"),
     FCL("FCL"),
     POJARUSH("PojaRush"),

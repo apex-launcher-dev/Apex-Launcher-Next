@@ -1040,7 +1040,7 @@ fun Interface2Cutscene(modifier: Modifier = Modifier) {
                 color = Color.White
             )
             Text(
-                text = "CRYOGENIC LAUNCHER",
+                text = "APEX LAUNCHER",
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 8.sp,

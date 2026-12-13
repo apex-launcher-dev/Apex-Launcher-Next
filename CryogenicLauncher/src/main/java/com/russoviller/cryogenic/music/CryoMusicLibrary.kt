@@ -32,7 +32,7 @@ import java.io.File
  */
 object CryoMusicLibrary {
     private const val TAG = "CryoMusicLibrary"
-    const val FOLDER_NAME = "Cryogenic Music"
+    const val FOLDER_NAME = "Apex Music"
     private const val CACHE_NAME = ".cryo_tags.json"
     private val EXTENSIONS = setOf("mp3", "flac", "ogg", "oga", "opus", "m4a", "aac", "wav", "wma", "mka", "amr", "3gp")
     private val BAD_CHARS = Regex("""[\\/:*?"<>|\u0000-\u001F]""")

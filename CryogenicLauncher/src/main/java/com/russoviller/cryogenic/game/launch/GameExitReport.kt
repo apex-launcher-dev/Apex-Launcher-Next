@@ -114,7 +114,7 @@ object GameExitReport {
         }.getOrDefault("?")
         val text = buildString {
             appendLine()
-            appendLine("==================== Cryogenic Launcher ====================")
+            appendLine("==================== Apex Launcher ====================")
             appendLine("The game process was closed by Android (no Java crash report).")
             appendLine("Reason: $reason")
             when (kind) {

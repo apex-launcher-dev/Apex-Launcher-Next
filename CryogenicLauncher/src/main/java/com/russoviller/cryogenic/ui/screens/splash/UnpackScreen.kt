@@ -179,7 +179,7 @@ private fun ReactorPanel(
             CryoLogo(modifier = Modifier.size(38.dp), floating = true)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "CRYOGENIC // SETUP",
+                    text = "APEX // SETUP",
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.sp, fontFamily = FontFamily.Monospace),
                     color = ice,
                     maxLines = 1

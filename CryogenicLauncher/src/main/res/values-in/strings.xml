@@ -90,7 +90,7 @@
     <string name="crash_singnal_message">JVM digugurkan karena sinyal fatal %d.</string>
     <string name="crash_exit_note">Untuk detail penyebabnya, silahkan periksa file log. Jika Anda tidak bisa menyelesaikan masalah sendiri, silakan kirim file log kepada seseorang yang dapat menganalisisnya. Mereka dapat membantumu mendiagnosis dan memperbaiki masalah. Jangan ambil screenshot dari layar saat ini, karena screenshot tidak bisa memberikan informasi yang cukup untuk menyelesaikan masalah.</string>
     <string name="crash_type">Tipe Crash: %s</string>
-    <string name="crash_type_launcher">Oh tidak! Launcher mengalami crash. Hubungi developer CRYOGENIC LAUNCHER atau periksa log untuk memperbaiki masalah ini</string>
+    <string name="crash_type_launcher">Oh tidak! Launcher mengalami crash. Hubungi developer Apex Launcher atau periksa log untuk memperbaiki masalah ini</string>
     <string name="crash_type_game">Permainan Crash</string>
     <string name="crash_share_logs">Kirim log</string>
     <string name="crash_restart">Mulai Ulang</string>
@@ -730,7 +730,7 @@
     <string name="versions_config_microphone_check_summary">Cek apakah mikrofon sistem tersedia atau pastikan launcher sudah dikasih izin mikrofon. Pengecekan ini buat memastikan Anda bisa pakai mod seperti Simple Voice Chat yang butuh mikrofon.</string>
     <string name="versions_export">Ekspor Modpack</string>
     <string name="versions_export_type_mcbbs">MCBBS Modpack</string>
-    <string name="versions_export_type_mcbbs_summary">Dapat diimpor oleh Cryogenic, HMCL, dan launcher lainnya</string>
+    <string name="versions_export_type_mcbbs_summary">Dapat diimpor oleh Apex, HMCL, dan launcher lainnya</string>
     <string name="versions_export_type_modrinth">Modrinth Modpack</string>
     <string name="versions_export_type_summary_common">Dapat diimpor oleh launcher pihak ketiga yang umum digunakan</string>
     <string name="versions_export_type_curseforge">CurseForge Modpack</string>
@@ -1608,7 +1608,7 @@
     <string name="cryo_credit_elyby">Login akun Ely.by melalui server autentikasi resmi (authlib-injector)</string>
     <string name="cryo_update_kicker">SISTEM // PEMBARUAN</string>
     <string name="cryo_update_title">Pembaruan Launcher</string>
-    <string name="cryo_update_summary">Launcher memeriksa rilis Cryogenic Launcher di GitHub dan memberi tahu kamu saat versi baru tersedia.</string>
+    <string name="cryo_update_summary">Launcher memeriksa rilis Apex Launcher di GitHub dan memberi tahu kamu saat versi baru tersedia.</string>
     <string name="cryo_update_auto">Periksa otomatis saat Launcher dibuka</string>
     <string name="cryo_update_check">Periksa pembaruan</string>
     <string name="cryo_update_releases">Lihat rilis di GitHub</string>
@@ -1752,7 +1752,7 @@
     <string name="cryo_shortcut_favorites">Favorit</string>
     <string name="cryo_hero_wallpaper_title">Wallpaper panel beranda</string>
     <string name="cryo_hero_wallpaper_summary">Gambar, GIF, atau video khusus untuk panel ini. Video selalu tanpa suara, dan opasitas di sini terpisah dari opasitas latar Launcher.</string>
-    <string name="cryo_hero_wallpaper_state_default">Menggunakan gambar bawaan Cryogenic</string>
+    <string name="cryo_hero_wallpaper_state_default">Menggunakan gambar bawaan Apex</string>
     <string name="cryo_hero_wallpaper_state_video">Wallpaper saat ini: video (tanpa suara)</string>
     <string name="cryo_hero_wallpaper_restore">Gunakan bawaan</string>
     <string name="cryo_hero_wallpaper_opacity">Opasitas wallpaper</string>
@@ -1760,10 +1760,10 @@
     <string name="cryo_discord_summary">Menampilkan di profil Discord kamu saat berada di Launcher atau sedang bermain, beserta versi dan loader. Menggunakan aplikasi Discord yang terpasang di ponsel ini, tanpa meminta login atau kata sandi.</string>
     <string name="cryo_discord_not_installed">Aplikasi Discord tidak ditemukan di ponsel ini. Pasang Discord untuk menampilkan aktivitas kamu.</string>
     <string name="cryo_discord_app_id_title">ID aplikasi Discord (opsional)</string>
-    <string name="cryo_discord_in_launcher">Di Cryogenic Launcher</string>
+    <string name="cryo_discord_in_launcher">Di Apex Launcher</string>
     <string name="cryo_discord_state_menu">Memilih yang akan dimainkan</string>
     <string name="cryo_discord_playing_details">Bermain Minecraft %1$s</string>
-    <string name="cryo_discord_playing_state">%1$s · %2$s · via Cryogenic Launcher</string>
+    <string name="cryo_discord_playing_state">%1$s · %2$s · via Apex Launcher</string>
     <string name="cryo_discord_state_server">Di server: %1$s</string>
     <string name="cryo_discord_state_singleplayer">Pemain tunggal</string>
     <string name="cryo_discord_server_lan">Server LAN</string>
@@ -1771,7 +1771,7 @@
     <string name="cryo_discord_show_server_title">Tampilkan server</string>
     <string name="cryo_discord_show_server_summary">Menampilkan di Discord server tempat kamu bermain. Alamat IP dan server jaringan lokal ditampilkan sebagai pribadi.</string>
     <string name="cryo_credits_title">Kredit dan kontributor</string>
-    <string name="cryo_credits_summary">Cryogenic Launcher ada berkat proyek open source berikut. Ketuk kartu untuk membuka proyeknya.</string>
+    <string name="cryo_credits_summary">Apex Launcher (berbasis Cryogenic Launcher karya RussoViller) ada berkat proyek open source berikut. Ketuk kartu untuk membuka proyeknya.</string>
     <string name="cryo_credit_zl2">Dasar Cryogenic: antarmuka, manajemen versi, unduhan, dan sistem kontrol</string>
     <string name="cryo_credit_pojav">Backend peluncuran Minecraft Java di Android</string>
     <string name="cryo_credit_fcl">Kode yang digabungkan dan referensi implementasi</string>
@@ -2056,7 +2056,7 @@
     <string name="cryo_presets_importing">Mengimpor preset…</string>
     <string name="cryo_presets_exported">Preset diekspor sebagai file .cryo!</string>
     <string name="cryo_presets_imported">Preset diimpor! Ketuk Terapkan preset untuk memakai.</string>
-    <string name="cryo_presets_import_invalid">File ini bukan preset Cryogenic (.cryo).</string>
+    <string name="cryo_presets_import_invalid">File ini bukan preset Apex (.cryo).</string>
     <string name="cryo_nav_donate">Donasi</string>
     <string name="cryo_donate_title">Dukung Cryogenic</string>
     <string name="cryo_donate_summary">Donasimu membantu Cryogenic Launcher tetap gratis dan terus berkembang. Terima kasih! ❤</string>
@@ -2544,7 +2544,7 @@
     <string name="cryo_gamepad_test_hint">Tekan tombol dan gerakkan stik: semua yang diterima Android dari kontroler muncul di sini</string>
     <string name="cryo_gamepad_test_pressed">Ditekan: %1$s</string>
     <string name="cryo_gamepad_test_last">Sinyal terakhir: %1$s</string>
-    <string name="cryo_is_permission">Ini adalah versi IS dari Cryogenic Launcher: file game (versi, mod, dunia, resource pack) disimpan di folder CryogenicLauncher di penyimpanan internal. Izinkan akses ke semua file agar launcher bisa memakai folder itu. Tanpa izin, file tetap di folder aplikasi (Android/data).</string>
+    <string name="cryo_is_permission">Ini adalah versi IS dari Apex Launcher: file game (versi, mod, dunia, resource pack) disimpan di folder ApexLauncher di penyimpanan internal. Izinkan akses ke semua file agar launcher bisa memakai folder itu. Tanpa izin, file tetap di folder aplikasi (Android/data).</string>
     <string name="cryo_chunks_tool_shapes">Bentuk</string>
     <string name="cryo_chunks_shape_rect">Kotak</string>
     <string name="cryo_chunks_shape_circle">Lingkaran</string>
@@ -2762,7 +2762,7 @@
     <string name="cryo_configs_import">Impor pengaturan (.cryoconf)</string>
     <string name="cryo_configs_imported">Pengaturan diimpor! Ketuk Terapkan pengaturan untuk memakainya.</string>
     <string name="cryo_configs_import_wrong">Hanya file .cryoconf yang bisa diimpor di sini.</string>
-    <string name="cryo_configs_import_invalid">File ini bukan pengaturan Cryogenic yang valid.</string>
+    <string name="cryo_configs_import_invalid">File ini bukan pengaturan Apex yang valid.</string>
     <string name="cryo_configs_saved">Pengaturan disimpan!</string>
     <string name="cryo_configs_delete_confirm">Hapus pengaturan \"%1$s\"? Tidak bisa dibatalkan.</string>
     <string name="cryo_configs_note">Pengaturan tersimpan tetap ada di launcher. Ekspor untuk membawanya ke ponsel lain atau menyimpan cadangan.</string>
@@ -2851,7 +2851,7 @@
     <string name="cryo_hud_edit_in">Edit (%1$s)</string>
     <string name="cryo_hud_import_denied">Impor ditolak</string>
     <string name="cryo_hud_import_mismatch">HUD ini milik sistem %1$s, tidak berfungsi di sistem %2$s.</string>
-    <string name="cryo_hud_import_not_pojav">HUD ini sudah dalam format Cryogenic. Gunakan tombol Impor biasa.</string>
+    <string name="cryo_hud_import_not_pojav">HUD ini sudah dalam format Apex. Gunakan tombol Impor biasa.</string>
     <string name="cryo_hud_import_scheme">Impor HUD %1$s</string>
     <string name="cryo_hud_list_fcl">HUD FCL</string>
     <string name="cryo_hud_list_pojarush">HUD PojaRush</string>
@@ -2864,7 +2864,7 @@
     <string name="cryo_hud_scheme_title">Sistem HUD</string>
     <string name="cryo_hud_template">Mulai dari</string>
     <string name="cryo_hud_template_empty">Kosong</string>
-    <string name="cryo_hud_template_starter">Awal Cryogenic</string>
+    <string name="cryo_hud_template_starter">Awal Apex</string>
     <string name="hude_act_hide_hud">Sembunyikan HUD</string>
     <string name="hude_act_keyboard">Keyboard</string>
     <string name="hude_act_menu">Menu</string>
@@ -3019,7 +3019,7 @@
     <string name="hude_move_bar">Pindah</string>
     <string name="hude_show_bar">Tampilkan bilah</string>
     <string name="cryo_hud_import_sub">File .json atau .zip (dengan gambar)</string>
-    <string name="cryo_hud_convert_sub">Dikonversi otomatis ke format Cryogenic</string>
+    <string name="cryo_hud_convert_sub">Dikonversi otomatis ke format Apex</string>
     <string name="cryo_cf_key_title">Kunci API CurseForge</string>
     <string name="cryo_cf_key_summary">Dengan kunci sendiri halaman CurseForge dimuat langsung dari CurseForge (cepat, jumlah unduhan terbaru) dan setiap unduhan dihitung untuk pembuat. Tanpa kunci dipakai mirror yang lebih lambat.</string>
     <string name="cryo_cf_key_testing">Menguji kunci…</string>

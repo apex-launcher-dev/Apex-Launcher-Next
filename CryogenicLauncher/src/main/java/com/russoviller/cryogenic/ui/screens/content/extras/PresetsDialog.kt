@@ -876,7 +876,7 @@ private fun PreviewHeader(
 }
 
 /** Pasta (dentro de Imagens) onde as prévias são salvas. */
-private const val PREVIEW_IMAGE_DIR = "Cryogenic Launcher"
+private const val PREVIEW_IMAGE_DIR = "Apex Launcher"
 
 /**
  * Salva a imagem da prévia como PNG na galeria (Imagens/Cryogenic Launcher).
@@ -891,7 +891,7 @@ private fun savePreviewImage(context: android.content.Context, image: ImageBitma
     }
     val safeTitle = title.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().replace(' ', '_').take(40).ifEmpty { "Preview" }
     val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
-    val fileName = "Cryogenic_${safeTitle}_$stamp.png"
+    val fileName = "Apex_${safeTitle}_$stamp.png"
     val shownPath = "${android.os.Environment.DIRECTORY_PICTURES}/$PREVIEW_IMAGE_DIR/$fileName"
 
     if (android.os.Build.VERSION.SDK_INT >= 29) {

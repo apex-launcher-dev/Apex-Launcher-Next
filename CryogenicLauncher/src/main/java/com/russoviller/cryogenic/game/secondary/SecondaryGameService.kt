@@ -90,7 +90,7 @@ class SecondaryGameService : Service() {
                     CallbackBridge.nativeSetWindowAttrib(LwjglGlfwKeycode.GLFW_HOVERED, focused)
                 }
                 SecondaryGame.TX_STOP -> {
-                    LoggerBridge.append("CryogenicLauncher: secondary game closed by the launcher")
+                    LoggerBridge.append("ApexLauncher: secondary game closed by the launcher")
                     Process.killProcess(Process.myPid())
                 }
                 SecondaryGame.TX_CURSOR -> CallbackBridge.sendCursorPos(data.readFloat(), data.readFloat())
@@ -166,7 +166,7 @@ class SecondaryGameService : Service() {
                 if (!logFile.exists()) logFile.createNewFile()
                 com.russoviller.cryogenic.game.launch.MioPatcherGuard.inspectPreviousLog(logFile)
                 LoggerBridge.start(logFile.absolutePath)
-                LoggerBridge.append("CryogenicLauncher: Secondary Version (floating window), RAM ${ramMb}MB, ${size.width}x${size.height}")
+                LoggerBridge.append("ApexLauncher: Secondary Version (floating window), RAM ${ramMb}MB, ${size.width}x${size.height}")
 
                 //modo do cursor (captura) e primeiro quadro: o jogo principal precisa saber para o HUD
                 scope.launch {
@@ -202,7 +202,7 @@ class SecondaryGameService : Service() {
                     activity = this@SecondaryGameService,
                     config = config,
                     onExit = { exitCode, _ ->
-                        LoggerBridge.append("CryogenicLauncher: secondary game exited with code $exitCode")
+                        LoggerBridge.append("ApexLauncher: secondary game exited with code $exitCode")
                         notify(SecondaryGame.CB_EXIT, exitCode)
                         //o processo é encerrado logo depois: dá tempo de o log (relatório de erro) chegar ao arquivo
                         runCatching { Thread.sleep(700) }
@@ -212,7 +212,7 @@ class SecondaryGameService : Service() {
                 )
                 launcher.launch(size)
             }.getOrElse { e ->
-                LoggerBridge.append("CryogenicLauncher: secondary game failed to start: ${e.stackTraceToString()}")
+                LoggerBridge.append("ApexLauncher: secondary game failed to start: ${e.stackTraceToString()}")
                 -1
             }
             notify(SecondaryGame.CB_EXIT, code)

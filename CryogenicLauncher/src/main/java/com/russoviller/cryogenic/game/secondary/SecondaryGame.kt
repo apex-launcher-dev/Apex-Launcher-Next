@@ -214,7 +214,7 @@ object SecondaryGame {
         if (reported || ctx == null) return
         mainHandler.postDelayed({
             val reason = describeLastExit(ctx)
-            log?.let { file -> runCatching { file.appendText("\nCryogenicLauncher: secondary game process ended: $reason\n") } }
+            log?.let { file -> runCatching { file.appendText("\nApexLauncher: secondary game process ended: $reason\n") } }
             lastExitCode = -1
             com.russoviller.cryogenic.utils.CryoToast.makeText(
                 ctx,
@@ -282,7 +282,7 @@ object SecondaryGame {
                     p.writeInt(surfaceH)
                     p.writeStrongBinder(callback)
                 }
-                LoggerBridge.append("CryogenicLauncher: secondary game requested (${version.getVersionName()}, ${ramMb}MB, renderer=$rendererId)")
+                LoggerBridge.append("ApexLauncher: secondary game requested (${version.getVersionName()}, ${ramMb}MB, renderer=$rendererId)")
             }
         }
         val conn = object : ServiceConnection {
