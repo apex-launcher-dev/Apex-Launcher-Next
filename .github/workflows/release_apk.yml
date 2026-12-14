@@ -205,7 +205,11 @@ jobs:
             PRERELEASE_FLAG="--prerelease"
           fi
           gh release create "${{ inputs.tag_name }}" release_apks/*.apk \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
             --title "${{ inputs.release_title }}" \
             --notes-file /tmp/release_notes.md \
             $PRERELEASE_FLAG \
-            || gh release upload "${{ inputs.tag_name }}" release_apks/*.apk --clobber
+            || gh release upload "${{ inputs.tag_name }}" release_apks/*.apk \
+              --repo "${{ github.repository }}" \
+              --clobber
