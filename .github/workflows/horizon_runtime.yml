@@ -212,7 +212,7 @@ jobs:
       - name: Setup Rust toolchain (PetLib)
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android
+          targets: aarch64-linux-android,armv7-linux-androideabi
 
       - name: Cache Rust build (PetLib)
         uses: actions/cache@v4
