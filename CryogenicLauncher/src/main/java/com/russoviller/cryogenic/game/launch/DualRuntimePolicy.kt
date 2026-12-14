@@ -22,6 +22,7 @@ import androidx.annotation.StringRes
 import com.google.gson.annotations.SerializedName
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.game.addons.modloader.ModLoader
+import com.russoviller.cryogenic.game.horizon.HORIZON_VANILLA_VERSION
 import com.russoviller.cryogenic.game.plugin.driver.DEFAULT_DRIVER_LIB
 import com.russoviller.cryogenic.game.plugin.driver.DEFAULT_PANVK_DRIVER_ID
 import com.russoviller.cryogenic.game.plugin.driver.DEFAULT_PANVK_DRIVER_LIB
@@ -29,11 +30,13 @@ import com.russoviller.cryogenic.utils.device.GpuInfo
 import com.russoviller.cryogenic.utils.device.GpuVendor
 
 /**
- * Execution engine for launching Minecraft in Apex Launcher Next.
+ * Separated execution engine choices in Apex Launcher Next.
+ *
+ * Horizon Rust is NOT a fallback engine inside Java JVM — it is a standalone native Rust/wgpu engine
+ * for Minecraft 26.3 requiring its own downloaded/prepared resource set (`official_install`).
  *
  * - [JAVA_JVM]: Classic JVM + LWJGL/Pojav/Zalith runtime supporting all Minecraft versions and Java mods.
- * - [HORIZON_RUST]: Native Rust Horizon engine (LGPL-3.0 / MIT Android port) with Apex Control Map + PanVK/Turnip hooks.
- * - [AUTO]: Selects Horizon Rust automatically for supported vanilla/Horizon versions on ARM64 when native binaries & assets exist.
+ * - [HORIZON_RUST]: Standalone native Horizon Rust engine (LGPL-3.0 / MIT Android port) for vanilla 26.3.
  */
 enum class RuntimeMode(
     @param:StringRes val labelRes: Int
@@ -42,10 +45,7 @@ enum class RuntimeMode(
     JAVA_JVM(R.string.runtime_mode_java),
 
     @SerializedName("HORIZON_RUST")
-    HORIZON_RUST(R.string.runtime_mode_horizon),
-
-    @SerializedName("AUTO")
-    AUTO(R.string.runtime_mode_auto);
+    HORIZON_RUST(R.string.runtime_mode_horizon);
 
     companion object {
         fun fromName(value: String?): RuntimeMode =
@@ -54,33 +54,35 @@ enum class RuntimeMode(
 }
 
 /**
- * Reason why Horizon Rust was bypassed or fell back to Java JVM (or why OpenGL fallback was chosen).
+ * Explicit reason why launching Horizon Rust is blocked or needs preparation.
+ * Apex Launcher never silently falls back to Java JVM when [RuntimeMode.HORIZON_RUST] is chosen.
  */
-enum class RuntimeFallbackReason {
+enum class HorizonBlocker {
     NONE,
-    USER_FORCED_JAVA,
+    USER_SELECTED_JAVA,
     NON_ARM64_DEVICE,
-    NO_VULKAN,
-    MALI_MIDGARD_UNSUPPORTED,
     VERSION_UNSUPPORTED_BY_HORIZON,
     JAVA_MODLOADER_PRESENT,
     HORIZON_NATIVE_MISSING,
-    HORIZON_ASSETS_MISSING,
+    HORIZON_ENGINE_DATA_MISSING,
+    HORIZON_RESOURCES_NOT_PREPARED,
+    VULKAN_REQUIRED_UNAVAILABLE,
 }
 
 data class RuntimeResolution(
     val requestedMode: RuntimeMode,
-    val effectiveMode: RuntimeMode,
-    val fallbackReason: RuntimeFallbackReason,
+    val blocker: HorizonBlocker,
+    val canLaunchHorizon: Boolean,
+    val needsResourcePrepare: Boolean,
     val recommendedVulkanLib: String,
     val usePanvk: Boolean,
-    val useOpenGlFallback: Boolean,
+    val useOpenGl: Boolean,
 ) {
-    val isHorizon: Boolean get() = effectiveMode == RuntimeMode.HORIZON_RUST
+    val isHorizon: Boolean get() = requestedMode == RuntimeMode.HORIZON_RUST && canLaunchHorizon
 }
 
 /**
- * Dual-runtime decision policy unifying Java JVM and Horizon Rust (filtered LGPL-3.0/MIT core + Android optimizations).
+ * Separated dual-runtime evaluator cleanly separating Java JVM and Horizon Rust (Minecraft 26.3).
  */
 object DualRuntimePolicy {
 
@@ -96,20 +98,13 @@ object DualRuntimePolicy {
     )
 
     /**
-     * Horizon's Rust protocol/assets target modern releases (1.21.x and 26.x+ drop numbering).
+     * Horizon's Rust engine (`horizon-core::VANILLA_VERSION` & `research-lock.json`) strictly targets Minecraft 26.3.
      */
     fun supportsHorizonVersion(mcVersion: String?): Boolean {
         val raw = mcVersion?.trim()?.lowercase().orEmpty()
         if (raw.isEmpty()) return false
         val core = raw.substringBefore('-').substringBefore('+').substringBefore(' ')
-        val parts = core.split('.')
-        val major = parts.getOrNull(0)?.toIntOrNull() ?: return false
-        val minor = parts.getOrNull(1)?.toIntOrNull() ?: 0
-        return when {
-            major >= 26 -> true
-            major == 1 && minor >= 21 -> true
-            else -> false
-        }
+        return core == HORIZON_VANILLA_VERSION
     }
 
     fun hasJavaModLoader(loaders: Collection<ModLoader>): Boolean =
@@ -146,6 +141,9 @@ object DualRuntimePolicy {
         vulkanSupported: Boolean,
         horizonNativeLibPresent: Boolean,
         horizonAssetsPresent: Boolean,
+        horizonEngineDataPresent: Boolean = true,
+        preferOpenGl: Boolean = false,
+        forceVulkan: Boolean = false,
         selectedDriverId: String = "",
         androidApiLevel: Int = 34,
         panvkBuiltInAvailable: Boolean = true,
@@ -160,46 +158,37 @@ object DualRuntimePolicy {
         if (requestedMode == RuntimeMode.JAVA_JVM) {
             return RuntimeResolution(
                 requestedMode = requestedMode,
-                effectiveMode = RuntimeMode.JAVA_JVM,
-                fallbackReason = RuntimeFallbackReason.USER_FORCED_JAVA,
+                blocker = HorizonBlocker.USER_SELECTED_JAVA,
+                canLaunchHorizon = false,
+                needsResourcePrepare = false,
                 recommendedVulkanLib = vulkanLib,
                 usePanvk = usePanvk,
-                useOpenGlFallback = false,
+                useOpenGl = false,
             )
         }
 
-        val blocker: RuntimeFallbackReason? = when {
-            !isArm64 -> RuntimeFallbackReason.NON_ARM64_DEVICE
-            !horizonNativeLibPresent -> RuntimeFallbackReason.HORIZON_NATIVE_MISSING
-            !horizonAssetsPresent -> RuntimeFallbackReason.HORIZON_ASSETS_MISSING
-            hasJavaModLoader(modLoaders) -> RuntimeFallbackReason.JAVA_MODLOADER_PRESENT
-            !supportsHorizonVersion(mcVersion) -> RuntimeFallbackReason.VERSION_UNSUPPORTED_BY_HORIZON
-            gpuInfo.isMali && !gpuInfo.supportsPanvk && !vulkanSupported -> RuntimeFallbackReason.MALI_MIDGARD_UNSUPPORTED
-            !vulkanSupported && vulkanLib.isEmpty() -> RuntimeFallbackReason.NO_VULKAN
+        val effectiveVulkanAvailable = vulkanSupported || usePanvk
+        val useOpenGl = preferOpenGl || !effectiveVulkanAvailable
+
+        val blocker: HorizonBlocker? = when {
+            !isArm64 -> HorizonBlocker.NON_ARM64_DEVICE
+            hasJavaModLoader(modLoaders) -> HorizonBlocker.JAVA_MODLOADER_PRESENT
+            !supportsHorizonVersion(mcVersion) -> HorizonBlocker.VERSION_UNSUPPORTED_BY_HORIZON
+            !horizonNativeLibPresent -> HorizonBlocker.HORIZON_NATIVE_MISSING
+            !horizonEngineDataPresent && !horizonAssetsPresent -> HorizonBlocker.HORIZON_ENGINE_DATA_MISSING
+            forceVulkan && !effectiveVulkanAvailable -> HorizonBlocker.VULKAN_REQUIRED_UNAVAILABLE
+            !horizonAssetsPresent -> HorizonBlocker.HORIZON_RESOURCES_NOT_PREPARED
             else -> null
         }
 
-        if (blocker != null) {
-            // Even when Horizon native mode was selected explicitly, fallback safely to JVM rather than crashing
-            // if the ARM64 binary/assets are missing or a Java modloader is loaded.
-            return RuntimeResolution(
-                requestedMode = requestedMode,
-                effectiveMode = RuntimeMode.JAVA_JVM,
-                fallbackReason = blocker,
-                recommendedVulkanLib = vulkanLib,
-                usePanvk = usePanvk,
-                useOpenGlFallback = false,
-            )
-        }
-
-        val needsGl = !vulkanSupported && !usePanvk && vulkanLib.isEmpty()
         return RuntimeResolution(
             requestedMode = requestedMode,
-            effectiveMode = RuntimeMode.HORIZON_RUST,
-            fallbackReason = RuntimeFallbackReason.NONE,
-            recommendedVulkanLib = vulkanLib,
-            usePanvk = usePanvk,
-            useOpenGlFallback = needsGl,
+            blocker = blocker ?: HorizonBlocker.NONE,
+            canLaunchHorizon = blocker == null,
+            needsResourcePrepare = blocker == HorizonBlocker.HORIZON_RESOURCES_NOT_PREPARED,
+            recommendedVulkanLib = if (useOpenGl) "" else vulkanLib,
+            usePanvk = if (useOpenGl) false else usePanvk,
+            useOpenGl = useOpenGl,
         )
     }
 }

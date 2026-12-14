@@ -13,123 +13,125 @@ import org.junit.Test
 class DualRuntimePolicyTest {
 
     @Test
-    fun horizonVersionSupportMatchesModernAndDropReleases() {
-        assertTrue(DualRuntimePolicy.supportsHorizonVersion("1.21.4"))
-        assertTrue(DualRuntimePolicy.supportsHorizonVersion("1.21.11"))
-        assertTrue(DualRuntimePolicy.supportsHorizonVersion("26.1"))
-        assertTrue(DualRuntimePolicy.supportsHorizonVersion("26.3-pre1"))
+    fun horizonVersionSupportIsStrictly26_3() {
+        assertTrue(DualRuntimePolicy.supportsHorizonVersion("26.3"))
+        assertTrue(DualRuntimePolicy.supportsHorizonVersion("26.3-Horizon"))
+        assertFalse(DualRuntimePolicy.supportsHorizonVersion("26.1"))
+        assertFalse(DualRuntimePolicy.supportsHorizonVersion("1.21.11"))
         assertFalse(DualRuntimePolicy.supportsHorizonVersion("1.20.4"))
-        assertFalse(DualRuntimePolicy.supportsHorizonVersion("1.12.2"))
         assertFalse(DualRuntimePolicy.supportsHorizonVersion(""))
         assertFalse(DualRuntimePolicy.supportsHorizonVersion(null))
     }
 
     @Test
-    fun maliValhallUsesPanvkWhenHorizonBinaryAndAssetsReady() {
+    fun maliValhallUsesPanvkWhenHorizonBinaryAndPreparedDataReady() {
         val gpu = parseGpuInfo("ARM", "Mali-G57 MC2")
         val resolution = DualRuntimePolicy.resolve(
             requestedMode = RuntimeMode.HORIZON_RUST,
-            mcVersion = "26.1",
+            mcVersion = "26.3",
             modLoaders = emptyList(),
             isArm64 = true,
             gpuInfo = gpu,
             vulkanSupported = true,
             horizonNativeLibPresent = true,
             horizonAssetsPresent = true,
+            horizonEngineDataPresent = true,
             selectedDriverId = DEFAULT_PANVK_DRIVER_ID,
             androidApiLevel = 33,
             panvkBuiltInAvailable = true,
         )
 
-        assertEquals(RuntimeMode.HORIZON_RUST, resolution.effectiveMode)
-        assertEquals(RuntimeFallbackReason.NONE, resolution.fallbackReason)
+        assertTrue(resolution.isHorizon)
+        assertTrue(resolution.canLaunchHorizon)
+        assertEquals(HorizonBlocker.NONE, resolution.blocker)
         assertEquals(DEFAULT_PANVK_DRIVER_LIB, resolution.recommendedVulkanLib)
         assertTrue(resolution.usePanvk)
-        assertFalse(resolution.useOpenGlFallback)
+        assertFalse(resolution.useOpenGl)
     }
 
     @Test
-    fun adrenoRecommendsTurnipInAutoHorizonMode() {
+    fun adrenoRecommendsTurnipInHorizonMode() {
         val gpu = parseGpuInfo("Qualcomm", "Adreno (TM) 740")
         val resolution = DualRuntimePolicy.resolve(
-            requestedMode = RuntimeMode.AUTO,
-            mcVersion = "1.21.5",
+            requestedMode = RuntimeMode.HORIZON_RUST,
+            mcVersion = "26.3",
             modLoaders = emptyList(),
             isArm64 = true,
             gpuInfo = gpu,
             vulkanSupported = true,
             horizonNativeLibPresent = true,
             horizonAssetsPresent = true,
+            horizonEngineDataPresent = true,
         )
 
-        assertEquals(RuntimeMode.HORIZON_RUST, resolution.effectiveMode)
+        assertTrue(resolution.isHorizon)
         assertEquals(DEFAULT_DRIVER_LIB, resolution.recommendedVulkanLib)
         assertFalse(resolution.usePanvk)
     }
 
     @Test
-    fun javaModLoaderFallsBackToJavaJvm() {
-        val gpu = parseGpuInfo("ARM", "Mali-G78")
+    fun missingPreparedDataRequestsHorizonPrepareInsteadOfJavaFallback() {
+        val gpu = parseGpuInfo("ARM", "Mali-G57 MC2")
         val resolution = DualRuntimePolicy.resolve(
-            requestedMode = RuntimeMode.AUTO,
-            mcVersion = "1.21.4",
+            requestedMode = RuntimeMode.HORIZON_RUST,
+            mcVersion = "26.3",
+            modLoaders = emptyList(),
+            isArm64 = true,
+            gpuInfo = gpu,
+            vulkanSupported = true,
+            horizonNativeLibPresent = true,
+            horizonAssetsPresent = false,
+            horizonEngineDataPresent = true,
+        )
+
+        assertEquals(RuntimeMode.HORIZON_RUST, resolution.requestedMode)
+        assertFalse(resolution.isHorizon)
+        assertTrue(resolution.needsResourcePrepare)
+        assertEquals(HorizonBlocker.HORIZON_RESOURCES_NOT_PREPARED, resolution.blocker)
+    }
+
+    @Test
+    fun blockersNeverSilentlySwitchRequestedHorizonModeToJava() {
+        val gpu = parseGpuInfo("ARM", "Mali-G78")
+        val modBlocked = DualRuntimePolicy.resolve(
+            requestedMode = RuntimeMode.HORIZON_RUST,
+            mcVersion = "26.3",
             modLoaders = listOf(ModLoader.FABRIC),
             isArm64 = true,
             gpuInfo = gpu,
             vulkanSupported = true,
             horizonNativeLibPresent = true,
             horizonAssetsPresent = true,
+            horizonEngineDataPresent = true,
         )
+        assertEquals(RuntimeMode.HORIZON_RUST, modBlocked.requestedMode)
+        assertFalse(modBlocked.canLaunchHorizon)
+        assertEquals(HorizonBlocker.JAVA_MODLOADER_PRESENT, modBlocked.blocker)
 
-        assertEquals(RuntimeMode.JAVA_JVM, resolution.effectiveMode)
-        assertEquals(RuntimeFallbackReason.JAVA_MODLOADER_PRESENT, resolution.fallbackReason)
-    }
-
-    @Test
-    fun missingNativeLibraryFallsBackSafelyEvenIfHorizonForced() {
-        val gpu = parseGpuInfo("Qualcomm", "Adreno (TM) 730")
-        val resolution = DualRuntimePolicy.resolve(
+        val archBlocked = DualRuntimePolicy.resolve(
             requestedMode = RuntimeMode.HORIZON_RUST,
-            mcVersion = "26.1",
-            modLoaders = emptyList(),
-            isArm64 = true,
-            gpuInfo = gpu,
-            vulkanSupported = true,
-            horizonNativeLibPresent = false,
-            horizonAssetsPresent = true,
-        )
-
-        assertEquals(RuntimeMode.JAVA_JVM, resolution.effectiveMode)
-        assertEquals(RuntimeFallbackReason.HORIZON_NATIVE_MISSING, resolution.fallbackReason)
-    }
-
-    @Test
-    fun nonArm64OrLegacyVersionFallsBackToJvm() {
-        val gpu = parseGpuInfo("PowerVR", "PowerVR Rogue GE8320")
-        val archFallback = DualRuntimePolicy.resolve(
-            requestedMode = RuntimeMode.HORIZON_RUST,
-            mcVersion = "26.1",
+            mcVersion = "26.3",
             modLoaders = emptyList(),
             isArm64 = false,
             gpuInfo = gpu,
             vulkanSupported = false,
             horizonNativeLibPresent = true,
             horizonAssetsPresent = true,
+            horizonEngineDataPresent = true,
         )
-        assertEquals(RuntimeMode.JAVA_JVM, archFallback.effectiveMode)
-        assertEquals(RuntimeFallbackReason.NON_ARM64_DEVICE, archFallback.fallbackReason)
+        assertEquals(HorizonBlocker.NON_ARM64_DEVICE, archBlocked.blocker)
 
-        val versionFallback = DualRuntimePolicy.resolve(
+        val verBlocked = DualRuntimePolicy.resolve(
             requestedMode = RuntimeMode.HORIZON_RUST,
-            mcVersion = "1.20.1",
+            mcVersion = "1.21.4",
             modLoaders = emptyList(),
             isArm64 = true,
             gpuInfo = gpu,
             vulkanSupported = true,
             horizonNativeLibPresent = true,
             horizonAssetsPresent = true,
+            horizonEngineDataPresent = true,
         )
-        assertEquals(RuntimeMode.JAVA_JVM, versionFallback.effectiveMode)
-        assertEquals(RuntimeFallbackReason.VERSION_UNSUPPORTED_BY_HORIZON, versionFallback.fallbackReason)
+        assertEquals(HorizonBlocker.VERSION_UNSUPPORTED_BY_HORIZON, verBlocked.blocker)
     }
 }

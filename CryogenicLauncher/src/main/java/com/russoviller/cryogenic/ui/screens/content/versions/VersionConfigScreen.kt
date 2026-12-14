@@ -90,6 +90,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.game.control.ControlManager
 import com.russoviller.cryogenic.game.horizon.HorizonBridge
+import com.russoviller.cryogenic.game.horizon.HorizonPrepareDialog
 import com.russoviller.cryogenic.game.launch.RuntimeMode
 import com.russoviller.cryogenic.game.multirt.RuntimesManager
 import com.russoviller.cryogenic.game.plugin.driver.DriverPluginManager
@@ -659,7 +660,24 @@ private fun VersionConfigs(
     var showConfigDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
-    val horizonReady = remember(context) { HorizonBridge.isNativeRuntimeAvailable(context) }
+    var horizonTick by remember { mutableIntStateOf(0) }
+    var showHorizonPrepareDialog by remember { mutableStateOf(false) }
+    val horizonNativePresent = remember(context, horizonTick) { HorizonBridge.isNativeRuntimeAvailable(context) }
+    val horizonDataReady = remember(context, horizonTick) { HorizonBridge.isResourcesPrepared(context) }
+    val horizonVersionReady = remember(horizonNativePresent, horizonDataReady) { horizonNativePresent && horizonDataReady }
+
+    if (showHorizonPrepareDialog) {
+        HorizonPrepareDialog(
+            context = context,
+            onDismiss = {
+                showHorizonPrepareDialog = false
+                horizonTick++
+            },
+            onPrepared = {
+                horizonTick++
+            }
+        )
+    }
 
     UltraSection(R.drawable.ic_cryo_layers, "CONFIG // VERSION", stringResource(R.string.versions_config_version_settings)) {
         OptionRow(
@@ -669,32 +687,49 @@ private fun VersionConfigs(
                 append('\n')
                 append(
                     stringResource(
-                        if (horizonReady) R.string.runtime_horizon_ready
-                        else R.string.runtime_horizon_missing
+                        when {
+                            !horizonNativePresent -> R.string.runtime_horizon_missing
+                            horizonDataReady -> R.string.runtime_horizon_ready
+                            else -> R.string.runtime_horizon_needs_data
+                        }
                     )
                 )
             }
         ) {
-            UltraSegmented(
-                modifier = Modifier.fillMaxWidth(),
-                options = RuntimeMode.entries,
-                selected = ui.runtimeMode,
-                label = { stringResource(it.labelRes) },
-                onSelect = { mode ->
-                    ui.runtimeMode = mode
-                    if (config.runtimeMode != mode) {
-                        config.runtimeMode = mode
-                        onConfigChanged()
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                UltraSegmented(
+                    modifier = Modifier.fillMaxWidth(),
+                    options = RuntimeMode.entries,
+                    selected = ui.runtimeMode,
+                    label = { stringResource(it.labelRes) },
+                    onSelect = { mode ->
+                        ui.runtimeMode = mode
+                        if (config.runtimeMode != mode) {
+                            config.runtimeMode = mode
+                            configSaveScope.launch { runCatching { config.saveWithThrowable() } }
+                            onConfigChanged()
+                        }
+                    },
+                    dotColor = { mode ->
+                        when (mode) {
+                            RuntimeMode.JAVA_JVM -> CryoGlassColors.Ice
+                            RuntimeMode.HORIZON_RUST -> if (horizonVersionReady) UltraGreen else UltraRed
+                        }
                     }
-                },
-                dotColor = { mode ->
-                    when (mode) {
-                        RuntimeMode.JAVA_JVM -> CryoGlassColors.Ice
-                        RuntimeMode.HORIZON_RUST -> if (horizonReady) UltraGreen else UltraRed
-                        RuntimeMode.AUTO -> UltraGreen
-                    }
+                )
+                androidx.compose.material3.OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = horizonNativePresent,
+                    onClick = { showHorizonPrepareDialog = true }
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (horizonDataReady) R.string.horizon_reverify_button
+                            else R.string.horizon_prepare_button
+                        )
+                    )
                 }
-            )
+            }
         }
         TriStateRow(
             title = stringResource(R.string.versions_config_isolation_title),

@@ -35,6 +35,7 @@ import com.russoviller.cryogenic.game.account.isReloginRequired
 import com.russoviller.cryogenic.game.account.microsoft.validateAccessToken
 import com.russoviller.cryogenic.game.account.refreshMicrosoft
 import com.russoviller.cryogenic.game.download.game.GameLibDownloader
+import com.russoviller.cryogenic.game.horizon.HorizonBridge
 import com.russoviller.cryogenic.game.support.lwjgl3ify.patchLwjgl3ifyIfNeeded
 import com.russoviller.cryogenic.game.version.download.BaseMinecraftDownloader
 import com.russoviller.cryogenic.game.version.download.DownloadMode
@@ -193,60 +194,93 @@ class GameLaunchFlow(scope: CoroutineScope) {
                 }
             }
 
-            //扫描模组列表，开启对应功能
-            addTask(
-                icon = R.drawable.ic_extension_outlined,
-                title = androidText(R.string.launch_check_mods),
-                dispatcher = Dispatchers.IO
-            ) { task ->
-                val patchedManifest = checkMods(version)
-                val manifest = patchedManifest ?: VersionInfoParser(version)
-                    .setInheriting(skipIfNotExists = true)
-                    .build()
-                val manifestString = GSON.toJson(manifest)
-
-                launchManifest = manifest
-                version.launchManifest = manifestString
-
-                // 如果打了补丁，此处需要重新检索一下依赖库并下载
-                patchedManifest?.let {
-                    val libDownloader = GameLibDownloader(
-                        downloader = BaseMinecraftDownloader(version.getGameHome()),
-                        gameJson = manifestString
-                    )
-                    libDownloader.schedule(task)
-                    libDownloader.download(task)
+            if (version.getRuntimeMode() == RuntimeMode.HORIZON_RUST) {
+                if (!HorizonBridge.isResourcesPrepared(context)) {
+                    addTask(
+                        icon = R.drawable.ic_download_2_filled,
+                        title = androidText(R.string.horizon_prepare_task_title),
+                        dispatcher = Dispatchers.IO
+                    ) { task ->
+                        task.updateProgress(-1f)
+                        val result = HorizonBridge.prepareHorizonData(context) { progress ->
+                            val msg = buildString {
+                                append(progress.stageLabel)
+                                if (progress.totalBytes > 0L) {
+                                    val doneMb = progress.doneBytes / (1024.0 * 1024.0)
+                                    val totalMb = progress.totalBytes / (1024.0 * 1024.0)
+                                    append(String.format(" (%.1f / %.1f MiB)", doneMb, totalMb))
+                                }
+                            }
+                            task.updateMessage(androidText(msg))
+                            task.updateProgress(progress.fraction)
+                        }
+                        result.getOrThrow()
+                    }
                 }
-            }
 
-            if (!version.skipGameIntegrityCheck()) {
-                //校验并修复游戏文件
                 addTask(
-                    icon = R.drawable.ic_assignment_filled,
-                    title = androidText(R.string.minecraft_download_stat_verify_task),
-                    task = createGameDownloadTask(
-                        context = context,
-                        version = version,
-                        onError = onError
-                    )
-                )
-            }
+                    icon = R.drawable.ic_rocket_launch_filled,
+                    title = androidText(R.string.main_launch_game)
+                ) { _ ->
+                    runGame(context, version, account)
+                    exitActivity()
+                }
+            } else {
+                //扫描模组列表，开启对应功能
+                addTask(
+                    icon = R.drawable.ic_extension_outlined,
+                    title = androidText(R.string.launch_check_mods),
+                    dispatcher = Dispatchers.IO
+                ) { task ->
+                    val patchedManifest = checkMods(version)
+                    val manifest = patchedManifest ?: VersionInfoParser(version)
+                        .setInheriting(skipIfNotExists = true)
+                        .build()
+                    val manifestString = GSON.toJson(manifest)
 
-            //启动游戏
-            addTask(
-                icon = R.drawable.ic_rocket_launch_filled,
-                title = androidText(R.string.main_launch_game)
-            ) { _ ->
-                launchManifest?.let { manifest ->
-                    version.launchManifest = GSON.toJson(
-                        VersionInfoParser(version)
-                            .setManifest(manifest)
-                            .setInheriting()
-                            .build()
+                    launchManifest = manifest
+                    version.launchManifest = manifestString
+
+                    // 如果打了补丁，此处需要重新检索一下依赖库并下载
+                    patchedManifest?.let {
+                        val libDownloader = GameLibDownloader(
+                            downloader = BaseMinecraftDownloader(version.getGameHome()),
+                            gameJson = manifestString
+                        )
+                        libDownloader.schedule(task)
+                        libDownloader.download(task)
+                    }
+                }
+
+                if (!version.skipGameIntegrityCheck()) {
+                    //校验并修复游戏文件
+                    addTask(
+                        icon = R.drawable.ic_assignment_filled,
+                        title = androidText(R.string.minecraft_download_stat_verify_task),
+                        task = createGameDownloadTask(
+                            context = context,
+                            version = version,
+                            onError = onError
+                        )
                     )
                 }
-                runGame(context, version, account)
-                exitActivity()
+
+                //启动游戏
+                addTask(
+                    icon = R.drawable.ic_rocket_launch_filled,
+                    title = androidText(R.string.main_launch_game)
+                ) { _ ->
+                    launchManifest?.let { manifest ->
+                        version.launchManifest = GSON.toJson(
+                            VersionInfoParser(version)
+                                .setManifest(manifest)
+                                .setInheriting()
+                                .build()
+                        )
+                    }
+                    runGame(context, version, account)
+                    exitActivity()
+                }
             }
         }
     }

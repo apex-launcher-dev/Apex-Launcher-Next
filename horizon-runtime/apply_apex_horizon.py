@@ -175,6 +175,13 @@ def patch_android_main(repo: Path) -> None:
 
     replace_exact(
         android_main,
+        "            log::Log::log(&self.0, record);\n            diagnostics::log_line(record.level(), record.target(), &record.args().to_string());",
+        "            log::Log::log(&self.0, record);\n            let rendered = record.args().to_string();\n            diagnostics::log_line(record.level(), record.target(), &rendered);\n            apex_bridge::append_log_line(record.level(), record.target(), &rendered);",
+        "android_main log mirror to HORIZON_LOG_FILE",
+    )
+
+    replace_exact(
+        android_main,
         """    let mut launcher = launcher::Launcher::new(home.clone());
     let result = android_event_loop()
         .map_err(|e| -> Box<dyn std::error::Error> { e.into() })

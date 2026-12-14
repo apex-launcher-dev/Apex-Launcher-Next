@@ -79,8 +79,16 @@ import com.russoviller.cryogenic.game.account.auth_server.AuthServerHelper
 import com.russoviller.cryogenic.game.account.isMicrosoftAccount
 import com.russoviller.cryogenic.game.account.microsoftLogin
 import com.russoviller.cryogenic.game.plugin.ApkPlugin
+import com.russoviller.cryogenic.game.plugin.driver.DriverPluginManager
 import com.russoviller.cryogenic.game.plugin.natives.NativePluginManager
 import com.russoviller.cryogenic.game.plugin.renderer.RendererPluginManager
+import com.russoviller.cryogenic.game.horizon.HorizonBridge
+import com.russoviller.cryogenic.game.launch.DualRuntimePolicy
+import com.russoviller.cryogenic.game.launch.HorizonBlocker
+import com.russoviller.cryogenic.game.launch.RuntimeMode
+import com.russoviller.cryogenic.game.version.installed.GraphicsApi
+import com.russoviller.cryogenic.utils.device.Architecture
+import com.russoviller.cryogenic.utils.device.GpuDetector
 import com.russoviller.cryogenic.game.renderer.RendererInterface
 import com.russoviller.cryogenic.game.renderer.Renderers
 import com.russoviller.cryogenic.game.version.installed.Version
@@ -158,6 +166,18 @@ sealed interface LaunchGameOperation {
         val version: Version,
         val quickPlay: QuickPlay?
     ): LaunchGameOperation
+
+    /** Horizon Rust requires its 26.3 data download/preparation before launching */
+    data class HorizonNeedsData(
+        val version: Version,
+        val quickPlay: QuickPlay?
+    ) : LaunchGameOperation
+
+    /** Horizon Rust launch blocked by version/modloader/architecture/missing binary (no silent Java fallback) */
+    data class HorizonBlocked(
+        val blocker: HorizonBlocker,
+        val version: Version
+    ) : LaunchGameOperation
 
     /** 尝试启动：启动前检查一些东西 */
     data class TryLaunch(
@@ -293,6 +313,43 @@ fun LaunchGameOperation(
                 }
             )
         }
+        is LaunchGameOperation.HorizonNeedsData -> {
+            SimpleAlertDialog(
+                title = stringResource(R.string.horizon_needs_data_title),
+                text = stringResource(R.string.horizon_needs_data_message),
+                confirmText = stringResource(R.string.horizon_download_and_launch),
+                onConfirm = {
+                    launchGameViewModel.updateOperation(
+                        LaunchGameOperation.RealLaunch(operation.version, operation.quickPlay)
+                    )
+                },
+                onDismiss = {
+                    launchGameViewModel.updateOperation(LaunchGameOperation.None)
+                }
+            )
+        }
+        is LaunchGameOperation.HorizonBlocked -> {
+            val reasonText = when (operation.blocker) {
+                HorizonBlocker.NON_ARM64_DEVICE -> stringResource(R.string.horizon_block_non_arm64)
+                HorizonBlocker.JAVA_MODLOADER_PRESENT -> stringResource(R.string.horizon_block_java_mods)
+                HorizonBlocker.VERSION_UNSUPPORTED_BY_HORIZON -> stringResource(
+                    R.string.horizon_block_version_unsupported,
+                    operation.version.getVersionInfo()?.minecraftVersion ?: operation.version.getVersionName()
+                )
+                HorizonBlocker.HORIZON_NATIVE_MISSING -> stringResource(R.string.horizon_block_native_missing)
+                HorizonBlocker.HORIZON_ENGINE_DATA_MISSING -> stringResource(R.string.horizon_block_engine_data_missing)
+                HorizonBlocker.VULKAN_REQUIRED_UNAVAILABLE -> stringResource(R.string.horizon_block_vulkan_required)
+                HorizonBlocker.HORIZON_RESOURCES_NOT_PREPARED -> stringResource(R.string.horizon_needs_data_message)
+                HorizonBlocker.USER_SELECTED_JAVA, HorizonBlocker.NONE -> ""
+            }
+            SimpleAlertDialog(
+                title = stringResource(R.string.horizon_blocked_title),
+                text = reasonText,
+                onDismiss = {
+                    launchGameViewModel.updateOperation(LaunchGameOperation.None)
+                }
+            )
+        }
         is LaunchGameOperation.ModConflicts -> {
             val version = operation.version
             val quickPlay = operation.quickPlay
@@ -330,6 +387,49 @@ fun LaunchGameOperation(
 
                 AccountsManager.currentAccountFlow.value ?: run {
                     launchGameViewModel.updateOperation(LaunchGameOperation.NoAccount)
+                    return@LaunchedEffect
+                }
+
+                if (version.getRuntimeMode() == RuntimeMode.HORIZON_RUST) {
+                    val gpuInfo = GpuDetector.detectGpu()
+                    val isArm64 = Architecture.is64BitsDevice &&
+                        Architecture.getDeviceArchitecture() == Architecture.ARCH_ARM64
+                    val modLoaders = version.getVersionInfo()?.loaderInfos?.map { it.loader }.orEmpty()
+                    val vulkanSupported = activity.packageManager.hasSystemFeature(
+                        android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL
+                    )
+                    val gApi = version.getGraphicsApi()
+                    val resolution = DualRuntimePolicy.resolve(
+                        requestedMode = RuntimeMode.HORIZON_RUST,
+                        mcVersion = version.getVersionInfo()?.minecraftVersion,
+                        modLoaders = modLoaders,
+                        isArm64 = isArm64,
+                        gpuInfo = gpuInfo,
+                        vulkanSupported = vulkanSupported,
+                        horizonNativeLibPresent = HorizonBridge.isNativeRuntimeAvailable(activity),
+                        horizonAssetsPresent = HorizonBridge.isResourcesPrepared(activity),
+                        horizonEngineDataPresent = HorizonBridge.hasEngineDataAvailable(activity),
+                        preferOpenGl = gApi == GraphicsApi.OPENGL || gApi == GraphicsApi.DEFAULT_OPENGL,
+                        forceVulkan = gApi == GraphicsApi.VULKAN,
+                        selectedDriverId = version.getDriver(),
+                        androidApiLevel = Build.VERSION.SDK_INT,
+                        panvkBuiltInAvailable = DriverPluginManager.hasBuiltInPanvk(activity),
+                    )
+                    when {
+                        resolution.needsResourcePrepare -> {
+                            launchGameViewModel.updateOperation(
+                                LaunchGameOperation.HorizonNeedsData(version, quickPlay)
+                            )
+                        }
+                        !resolution.canLaunchHorizon -> {
+                            launchGameViewModel.updateOperation(
+                                LaunchGameOperation.HorizonBlocked(resolution.blocker, version)
+                            )
+                        }
+                        else -> {
+                            launchGameViewModel.updateOperation(LaunchGameOperation.RealLaunch(version, quickPlay))
+                        }
+                    }
                     return@LaunchedEffect
                 }
 

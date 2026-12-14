@@ -105,7 +105,6 @@ import com.russoviller.cryogenic.game.input.LWJGLCharSender
 import com.russoviller.cryogenic.game.horizon.HorizonBridge
 import com.russoviller.cryogenic.game.launch.DualRuntimePolicy
 import com.russoviller.cryogenic.game.launch.GameLauncher
-import com.russoviller.cryogenic.game.launch.RuntimeFallbackReason
 import com.russoviller.cryogenic.game.launch.RuntimeMode
 import com.russoviller.cryogenic.game.plugin.driver.DriverPluginManager
 import com.russoviller.cryogenic.utils.device.Architecture
@@ -1274,11 +1273,12 @@ fun runGame(
     com.russoviller.cryogenic.ui.components.CryoTheme.inGame = true
 
     val requestedMode = version.getRuntimeMode()
-    if (requestedMode != RuntimeMode.JAVA_JVM) {
+    if (requestedMode == RuntimeMode.HORIZON_RUST) {
         val gpuInfo = GpuDetector.detectGpu()
         val isArm64 = Architecture.is64BitsDevice && Architecture.getDeviceArchitecture() == Architecture.ARCH_ARM64
         val modLoaders = version.getVersionInfo()?.loaderInfos?.map { it.loader }.orEmpty()
         val vulkanSupported = context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL)
+        val graphicsApi = version.getGraphicsApi()
         val resolution = DualRuntimePolicy.resolve(
             requestedMode = requestedMode,
             mcVersion = version.getVersionInfo()?.minecraftVersion,
@@ -1287,29 +1287,32 @@ fun runGame(
             gpuInfo = gpuInfo,
             vulkanSupported = vulkanSupported,
             horizonNativeLibPresent = HorizonBridge.isNativeRuntimeAvailable(context),
-            horizonAssetsPresent = HorizonBridge.findResourcesRoot(context, version.getGameDir()) != null ||
-                HorizonBridge.hasBundledEngineData(context),
+            horizonAssetsPresent = HorizonBridge.isResourcesPrepared(context),
+            horizonEngineDataPresent = HorizonBridge.hasEngineDataAvailable(context),
+            preferOpenGl = graphicsApi == com.russoviller.cryogenic.game.version.installed.GraphicsApi.OPENGL ||
+                graphicsApi == com.russoviller.cryogenic.game.version.installed.GraphicsApi.DEFAULT_OPENGL,
+            forceVulkan = graphicsApi == com.russoviller.cryogenic.game.version.installed.GraphicsApi.VULKAN,
             selectedDriverId = version.getDriver(),
             androidApiLevel = Build.VERSION.SDK_INT,
             panvkBuiltInAvailable = DriverPluginManager.hasBuiltInPanvk(context),
         )
         com.russoviller.cryogenic.utils.logging.Logger.info(
             "DualRuntime",
-            "requested=${resolution.requestedMode}, effective=${resolution.effectiveMode}, reason=${resolution.fallbackReason}, driver=${resolution.recommendedVulkanLib}"
+            "requested=${resolution.requestedMode}, canLaunch=${resolution.canLaunchHorizon}, blocker=${resolution.blocker}, openGl=${resolution.useOpenGl}, driver=${resolution.recommendedVulkanLib}"
         )
         if (resolution.isHorizon) {
             HorizonActivity.launch(context, version, account)
             return
         }
-        if (requestedMode == RuntimeMode.HORIZON_RUST && resolution.fallbackReason != RuntimeFallbackReason.NONE) {
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                com.russoviller.cryogenic.utils.CryoToast.makeText(
-                    context,
-                    context.getString(R.string.runtime_horizon_fallback_toast, resolution.fallbackReason.name),
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
+        // Strictly refuse silent Java JVM fallback when user selected Horizon Rust.
+        showError(
+            context = context,
+            e = IllegalStateException(
+                "Horizon Rust launch aborted (${resolution.blocker.name}). Horizon Rust does not fall back to Java JVM."
+            ),
+            canRestart = true
+        )
+        return
     }
 
     val intent = Intent(context, VMActivity::class.java).apply {

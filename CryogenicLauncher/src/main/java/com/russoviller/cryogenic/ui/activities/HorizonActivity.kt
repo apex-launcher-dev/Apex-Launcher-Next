@@ -128,21 +128,22 @@ class HorizonActivity :
         configureHorizonEnvironment(config)
 
         if (!HorizonBridge.ensureNativeLoaded(this)) {
-            Logger.warning(TAG, "Falling back to Java JVM VMActivity because libhorizon_android.so failed to load.")
-            runCatching {
-                startActivity(
-                    Intent(this, VMActivity::class.java).apply {
-                        putExtra(INTENT_RUN_GAME, true)
-                        putExtra(INTENT_GAME_CONFIG, config)
-                    }
-                )
-            }
+            val msg = HorizonBridge.runtimeError.value
+                ?: "Failed to load libhorizon_android.so (Horizon Rust native library)."
+            Logger.error(TAG, msg)
+            showError(context = this, e = UnsatisfiedLinkError(msg), canRestart = true)
             finish()
             return
         }
 
-        val resourcesRoot = HorizonBridge.ensureResourcesPrepared(this, config.version.getGameDir())
-            ?: config.version.getGameDir()
+        val resourcesRoot = HorizonBridge.findResourcesRoot(this, config.version.getGameDir())
+        if (resourcesRoot == null || !HorizonBridge.isResourcesPrepared(this)) {
+            val msg = "Horizon 26.3 resources are not prepared yet at ${HorizonBridge.getPreparedResourcesDir(this).absolutePath}. Please run Download & Prepare Horizon Data first."
+            Logger.error(TAG, msg)
+            showError(context = this, e = IllegalStateException(msg), canRestart = true)
+            finish()
+            return
+        }
         val gameHomeDir = config.version.getGameDir().apply { mkdirs() }
         val resolvedDriver = resolveVulkanDriverPath(config)
         val useOpenGl = config.version.getGraphicsApi() == GraphicsApi.OPENGL ||
@@ -212,6 +213,7 @@ class HorizonActivity :
         runCatching {
             Os.setenv("RUST_MIN_STACK", HORIZON_RUST_MIN_STACK_BYTES, true)
             Os.setenv("HORIZON_APEX_DIRECT", "1", true)
+            Os.setenv("HORIZON_LOG_FILE", HorizonBridge.getHorizonLogFile(this).absolutePath, true)
             Os.setenv("APEX_BIGCORE_ENABLE", "1", true)
             Os.setenv("MESA_DISK_CACHE_DATABASE", "1", true)
             Os.setenv("MESA_SHADER_CACHE_DIR", shaderCacheDir.absolutePath, true)

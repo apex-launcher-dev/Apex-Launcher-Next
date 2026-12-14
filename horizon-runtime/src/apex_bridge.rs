@@ -8,7 +8,8 @@ use std::sync::{Mutex, OnceLock};
 
 use jni::JNIEnv;
 use jni::objects::{GlobalRef, JClass, JString, JValue};
-use jni::sys::{jboolean, jdouble, jfloat, jint};
+use jni::sys::{jboolean, jdouble, jfloat, jint, jlong, jstring};
+use std::io::Write;
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, DeviceId, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow};
@@ -64,6 +65,55 @@ static LAST_FPS: AtomicI32 = AtomicI32::new(0);
 static LAST_GRABBED: AtomicBool = AtomicBool::new(false);
 static JAVA_VM: OnceLock<jni::JavaVM> = OnceLock::new();
 static BRIDGE_CLASS: OnceLock<GlobalRef> = OnceLock::new();
+static LOG_FILE_SINK: Mutex<Option<PathBuf>> = Mutex::new(None);
+static LOG_FILE_HANDLE: Mutex<Option<(PathBuf, std::fs::File)>> = Mutex::new(None);
+
+pub(crate) fn set_log_file_path(path: PathBuf) {
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(mut sink) = LOG_FILE_SINK.lock() {
+        *sink = Some(path.clone());
+    }
+    if let Ok(mut handle) = LOG_FILE_HANDLE.lock() {
+        *handle = std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .open(&path)
+            .ok()
+            .map(|f| (path, f));
+    }
+}
+
+pub(crate) fn append_log_line(level: log::Level, target: &str, msg: &str) {
+    let sink_path = LOG_FILE_SINK
+        .lock()
+        .ok()
+        .and_then(|s| s.clone())
+        .or_else(|| std::env::var_os("HORIZON_LOG_FILE").map(PathBuf::from));
+    let Some(path) = sink_path else {
+        return;
+    };
+    let Ok(mut guard) = LOG_FILE_HANDLE.lock() else {
+        return;
+    };
+    let needs_open = guard.as_ref().is_none_or(|(p, _)| p != &path);
+    if needs_open {
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        *guard = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+            .ok()
+            .map(|f| (path, f));
+    }
+    if let Some((_, file)) = guard.as_mut() {
+        let _ = writeln!(file, "[{level}][{target}] {msg}");
+    }
+}
 
 pub(crate) fn is_active() -> bool {
     APEX_ACTIVE.load(Ordering::Acquire) || std::env::var_os("HORIZON_APEX_DIRECT").is_some()
@@ -278,68 +328,29 @@ pub(crate) fn wire_mouse_to_winit(button: i32) -> MouseButton {
     }
 }
 
-fn prepare_resources_dir(config: &ApexLaunchConfig, app_home: &Path) -> PathBuf {
+fn prepare_resources_dir(config: &ApexLaunchConfig, app_home: &Path) -> horizon_client::Result<PathBuf> {
     let raw = &config.resources_dir;
-    if raw.join("horizon-resources.json").is_file() {
-        return raw.clone();
+    if raw.join("horizon-resources.json").is_file() && raw.join("assets").is_dir() {
+        return Ok(raw.clone());
     }
 
     let prepared = app_home
         .join(".local/horizon-client")
         .join(horizon_core::VANILLA_VERSION);
     if horizon_client::official_install::ready(app_home) {
-        return prepared;
+        let _ = horizon_client::android_resources::repair_structure_transforms(
+            &app_home.join("engine-data.zip"),
+            &prepared,
+        );
+        return Ok(prepared);
     }
 
-    // Stage engine-data.zip where horizon_client::official_install expects it (`<app_home>/engine-data.zip`),
-    // then run Horizon's official resource preparation (downloads verified Mojang client/assets + rebuilds tables).
-    let home_zip = app_home.join("engine-data.zip");
-    if raw.is_file() && raw != &home_zip {
-        if let Some(parent) = home_zip.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        let _ = std::fs::copy(raw, &home_zip);
-    }
-
-    if home_zip.is_file() {
-        match horizon_client::official_install::install(app_home, |done, total| {
-            if total > 0 && (done == total || done % (8 * 1024 * 1024) == 0) {
-                log::info!("ApexHost: preparing Horizon resources {}/{} MiB", done / 1048576, total / 1048576);
-            }
-        }) {
-            Ok(()) if prepared.join("horizon-resources.json").is_file() => {
-                log::info!("ApexHost: Horizon resources prepared cleanly at {}", prepared.display());
-                return prepared;
-            }
-            Ok(()) => {
-                log::warn!("ApexHost: official_install finished without horizon-resources.json");
-            }
-            Err(e) => {
-                log::warn!("ApexHost: official_install failed ({e}), attempting local engine-data extraction");
-            }
-        }
-    }
-
-    let stage = app_home.join("apex-resources");
-    let zip_candidate = if raw.is_file() {
-        Some(raw.clone())
-    } else if home_zip.is_file() {
-        Some(home_zip)
-    } else {
-        None
-    };
-    if let Some(zip_path) = zip_candidate
-        && let Err(e) = horizon_client::resource_install::extract(&zip_path, &stage)
-    {
-        log::warn!("ApexHost: failed extracting {}: {e}", zip_path.display());
-    }
-    if stage.join("horizon-resources.json").is_file() {
-        return stage;
-    }
-    if config.game_home_dir.is_dir() {
-        return config.game_home_dir.clone();
-    }
-    app_home.to_path_buf()
+    Err(format!(
+        "Horizon {} resources are not prepared yet at {}. Run 'Download & Prepare Horizon Data' in Apex Launcher first.",
+        horizon_core::VANILLA_VERSION,
+        prepared.display()
+    )
+    .into())
 }
 
 /// Direct `ApplicationHandler` host that boots Horizon headless-of-launcher straight into the game,
@@ -365,7 +376,7 @@ impl ApexHost {
         );
         crate::apex_android_opt::apply_early_optimizations(home, Some(&config.game_home_dir));
 
-        config.resources_dir = prepare_resources_dir(&config, home);
+        config.resources_dir = prepare_resources_dir(&config, home)?;
         std::fs::create_dir_all(&config.game_home_dir)?;
 
         let request = crate::game_launch::LaunchRequest {
@@ -578,4 +589,166 @@ pub extern "system" fn Java_com_russoviller_cryogenic_game_horizon_HorizonBridge
     _cls: JClass<'_>,
 ) -> jint {
     LAST_FPS.load(Ordering::Acquire)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_russoviller_cryogenic_game_horizon_HorizonBridge_nativeGetVanillaVersion(
+    env: JNIEnv<'_>,
+    _cls: JClass<'_>,
+) -> jstring {
+    env.new_string(horizon_core::VANILLA_VERSION)
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_russoviller_cryogenic_game_horizon_HorizonBridge_nativeIsResourcesReady(
+    mut env: JNIEnv<'_>,
+    _cls: JClass<'_>,
+    app_home_dir: JString<'_>,
+) -> jboolean {
+    let home = jstring_to_string(&mut env, app_home_dir);
+    if home.is_empty() {
+        return 0;
+    }
+    if horizon_client::official_install::ready(Path::new(&home)) {
+        1
+    } else {
+        0
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_russoviller_cryogenic_game_horizon_HorizonBridge_nativeClearResources(
+    mut env: JNIEnv<'_>,
+    _cls: JClass<'_>,
+    app_home_dir: JString<'_>,
+) -> jboolean {
+    let home = jstring_to_string(&mut env, app_home_dir);
+    if home.is_empty() {
+        return 0;
+    }
+    let target = Path::new(&home)
+        .join(".local/horizon-client")
+        .join(horizon_core::VANILLA_VERSION);
+    if !target.exists() {
+        return 1;
+    }
+    if std::fs::remove_dir_all(&target).is_ok() { 1 } else { 0 }
+}
+
+fn install_stage_index(stage: horizon_client::official_install::InstallStage) -> i32 {
+    use horizon_client::official_install::InstallStage;
+    match stage {
+        InstallStage::Metadata => 0,
+        InstallStage::Download => 1,
+        InstallStage::Extract => 2,
+        InstallStage::WorldData => 3,
+        InstallStage::Controls => 4,
+        InstallStage::Finalize => 5,
+    }
+}
+
+fn notify_prepare_progress(stage_idx: i32, stage_label: &str, done: u64, total: u64) {
+    with_bridge_env(|env, cls| {
+        if let Ok(jlabel) = env.new_string(stage_label) {
+            let _ = env.call_static_method(
+                cls,
+                "onPrepareProgress",
+                "(ILjava/lang/String;JJ)V",
+                &[
+                    JValue::Int(stage_idx),
+                    JValue::Object(&jlabel),
+                    JValue::Long(done as jlong),
+                    JValue::Long(total as jlong),
+                ],
+            );
+        }
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_russoviller_cryogenic_game_horizon_HorizonBridge_nativePrepareResources(
+    mut env: JNIEnv<'_>,
+    cls: JClass<'_>,
+    app_home_dir: JString<'_>,
+    cache_dir: JString<'_>,
+    engine_data_zip: JString<'_>,
+    log_file: JString<'_>,
+) -> jstring {
+    if let Ok(vm) = env.get_java_vm() {
+        let _ = JAVA_VM.set(vm);
+    }
+    if let Ok(global) = env.new_global_ref(&cls) {
+        let _ = BRIDGE_CLASS.set(global);
+    }
+
+    let app_home = PathBuf::from(jstring_to_string(&mut env, app_home_dir));
+    let cache = PathBuf::from(jstring_to_string(&mut env, cache_dir));
+    let engine_zip = PathBuf::from(jstring_to_string(&mut env, engine_data_zip));
+    let log_path = jstring_to_string(&mut env, log_file);
+    if !log_path.is_empty() {
+        set_log_file_path(PathBuf::from(log_path));
+    }
+    crate::init_logging();
+
+    let run = (|| -> horizon_client::Result<()> {
+        if app_home.as_os_str().is_empty() {
+            return Err("Missing Horizon appHome directory".into());
+        }
+        std::fs::create_dir_all(&app_home)?;
+        crate::apex_android_opt::ensure_nomedia(&app_home);
+        if !cache.as_os_str().is_empty() {
+            std::fs::create_dir_all(&cache)?;
+            horizon_client::official_install::configure_download_cache_dir(cache);
+        }
+
+        let target_zip = app_home.join("engine-data.zip");
+        if !engine_zip.as_os_str().is_empty() && engine_zip.is_file() && engine_zip != target_zip {
+            let partial = app_home.join("engine-data.partial");
+            std::fs::copy(&engine_zip, &partial)?;
+            std::fs::rename(&partial, &target_zip)?;
+        }
+        if !target_zip.is_file() {
+            return Err(format!("Missing engine-data.zip at {}", target_zip.display()).into());
+        }
+
+        let last_report = Mutex::new((-1i32, 0u64));
+        horizon_client::official_install::install_with_progress(&app_home, |p| {
+            let idx = install_stage_index(p.stage);
+            let should_emit = if let Ok(mut guard) = last_report.lock() {
+                let stage_changed = guard.0 != idx;
+                let completed = p.total > 0 && p.done >= p.total;
+                let stepped = p.done.saturating_sub(guard.1) >= 256 * 1024;
+                if stage_changed || completed || stepped || p.total == 0 {
+                    *guard = (idx, p.done);
+                    true
+                } else {
+                    false
+                }
+            } else {
+                true
+            };
+            if should_emit {
+                notify_prepare_progress(idx, p.stage.label(), p.done, p.total);
+            }
+        })?;
+        log::info!(
+            "Horizon {} data prepared at {}",
+            horizon_core::VANILLA_VERSION,
+            app_home.join(".local/horizon-client").join(horizon_core::VANILLA_VERSION).display()
+        );
+        Ok(())
+    })();
+
+    let msg = match run {
+        Ok(()) => String::new(),
+        Err(err) => {
+            log::error!("Horizon prepare failed: {err}");
+            err.to_string()
+        }
+    };
+    env.new_string(msg)
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
 }

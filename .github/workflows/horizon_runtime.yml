@@ -158,6 +158,7 @@ jobs:
             python3 -c 'import sys, shutil; sys.path.insert(0, "tools"); import android_build as ab; shutil.copyfile(ab.engine_data(public=True), "../dist/engine-data.zip")'
           )
           cp horizon-android/LICENSE dist/LICENSE-horizon-android.txt
+          "$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -d dist/jniLibs/arm64-v8a/libhorizon_android.so | grep -E "NEEDED|SONAME" || true
           (cd dist && sha256sum jniLibs/arm64-v8a/libhorizon_android.so engine-data.zip > SHA256SUMS.txt)
           ls -lh dist/jniLibs/arm64-v8a/libhorizon_android.so dist/engine-data.zip
 
@@ -247,9 +248,10 @@ jobs:
           fi
           printf '%s' "$APEX_KEYSTORE_BASE64" | base64 -d > CryogenicLauncher/apex_launcher.jks
 
-      - name: Build Signed All-in-One Dual-Runtime Release APK (arm64-v8a)
+      - name: Run Unit Tests & Build Signed All-in-One Dual-Runtime Release APK (arm64-v8a)
         run: |
           chmod +x gradlew
+          ./gradlew :CryogenicLauncher:testReleaseUnitTest -Darch=arm64 --tests "com.russoviller.cryogenic.game.launch.DualRuntimePolicyTest" --tests "com.russoviller.cryogenic.game.horizon.HorizonInputMapperTest" --stacktrace
           ./gradlew :CryogenicLauncher:assembleRelease -Darch=arm64 --stacktrace
 
       - name: Verify Signed APK, PanVK & Embedded Horizon Runtime

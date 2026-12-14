@@ -88,6 +88,11 @@ import com.russoviller.cryogenic.setting.AllSettings
 import com.russoviller.cryogenic.ui.AndroidStringText
 import com.russoviller.cryogenic.ui.androidText
 import com.russoviller.cryogenic.ui.base.BaseScreen
+import com.russoviller.cryogenic.game.horizon.HorizonBridge
+import com.russoviller.cryogenic.game.horizon.HorizonPrepareDialog
+import com.russoviller.cryogenic.ui.components.CryoButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalContext
 import com.russoviller.cryogenic.ui.components.CheckChip
 import com.russoviller.cryogenic.ui.components.EdgeDirection
 import com.russoviller.cryogenic.ui.components.LittleTextLabel
@@ -236,6 +241,7 @@ fun SelectGameVersionScreen(
         ) { isVisible ->
             SelectGameVersionContent(
                 isVisible = isVisible,
+                isDownloadHost = true,
                 viewModel = viewModel,
                 eventViewModel = eventViewModel,
                 onVersionSelect = onVersionSelect
@@ -250,6 +256,7 @@ fun SelectGameVersionScreen(
         ) { isVisible ->
             SelectGameVersionContent(
                 isVisible = isVisible,
+                isDownloadHost = false,
                 viewModel = viewModel,
                 eventViewModel = eventViewModel,
                 onVersionSelect = onVersionSelect
@@ -261,17 +268,85 @@ fun SelectGameVersionScreen(
 @Composable
 private fun SelectGameVersionContent(
     isVisible: Boolean,
+    isDownloadHost: Boolean,
     viewModel: VersionsViewModel,
     eventViewModel: EventViewModel,
     onVersionSelect: (String) -> Unit
 ) {
     val ctx = rememberAnimatedContext(isVisible = isVisible)
+    val context = LocalContext.current
+    var showHorizonDialog by remember { mutableStateOf(false) }
+    var horizonStatusTick by remember { mutableIntStateOf(0) }
+    val horizonLibPresent = remember(horizonStatusTick) { HorizonBridge.isNativeRuntimeAvailable(context) }
+    val horizonPrepared = remember(horizonStatusTick) { HorizonBridge.isResourcesPrepared(context) }
+
+    if (showHorizonDialog) {
+        HorizonPrepareDialog(
+            context = context,
+            onDismiss = {
+                showHorizonDialog = false
+                horizonStatusTick++
+            },
+            onPrepared = {
+                horizonStatusTick++
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .animated(ctx)
     ) {
+        if (isDownloadHost) {
+            val scheme = MaterialTheme.colorScheme
+            val cardShape = RoundedCornerShape(14.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .clip(cardShape)
+                    .background(scheme.surfaceContainerHigh.copy(alpha = 0.88f))
+                    .border(1.dp, scheme.primary.copy(alpha = 0.55f), cardShape)
+                    .clickable { showHorizonDialog = true }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_bolt),
+                    contentDescription = null,
+                    tint = scheme.primary,
+                    modifier = Modifier.size(26.dp)
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = stringResource(R.string.horizon_download_card_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = stringResource(
+                            when {
+                                !horizonLibPresent -> R.string.horizon_download_card_no_lib
+                                horizonPrepared -> R.string.horizon_download_card_ready
+                                else -> R.string.horizon_download_card_needs_data
+                            }
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurface.copy(alpha = 0.82f)
+                    )
+                }
+                CryoButton(onClick = { showHorizonDialog = true }) {
+                    Text(
+                        text = stringResource(
+                            if (horizonPrepared) R.string.horizon_setup_manage_short
+                            else R.string.horizon_setup_action_short
+                        )
+                    )
+                }
+            }
+        }
         PullToRefreshLayout(
             modifier = Modifier.fillMaxSize(),
             isRefreshing = false,
