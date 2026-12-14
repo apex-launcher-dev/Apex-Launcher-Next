@@ -42,7 +42,7 @@ pub(crate) unsafe fn custom_get_instance_proc_addr() -> Option<vk::PFN_vkGetInst
     if raw == 0 {
         None
     } else {
-        Some(unsafe { core::mem::transmute::<usize, vk::PFN_vkGetInstanceProcAddr>(raw) })
+        Some(unsafe { mem::transmute::<usize, vk::PFN_vkGetInstanceProcAddr>(raw) })
     }
 }
 """
@@ -69,7 +69,7 @@ pub(crate) unsafe fn custom_get_instance_proc_addr() -> Option<vk::PFN_vkGetInst
         """        let entry = unsafe {
             profiling::scope!("Load vk library");
             if let Some(custom_proc) = super::custom_get_instance_proc_addr() {
-                Ok(ash::Entry::from_static_fn(vk::StaticFn {
+                Ok(ash::Entry::from_static_fn(ash::StaticFn {
                     get_instance_proc_addr: custom_proc,
                 }))
             } else {

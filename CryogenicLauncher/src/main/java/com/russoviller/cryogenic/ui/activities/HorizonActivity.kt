@@ -68,6 +68,7 @@ import com.russoviller.cryogenic.ui.control.input.TextInputMode
 import com.russoviller.cryogenic.ui.screens.game.GameScreen
 import com.russoviller.cryogenic.ui.screens.game.elements.LogState
 import com.russoviller.cryogenic.ui.theme.CryogenicLauncherTheme
+import com.russoviller.cryogenic.ui.toAndroidString
 import com.russoviller.cryogenic.utils.CryoToast
 import com.russoviller.cryogenic.utils.device.GpuDetector
 import com.russoviller.cryogenic.utils.getParcelableSafely
@@ -147,7 +148,7 @@ class HorizonActivity :
         val useOpenGl = config.version.getGraphicsApi() == GraphicsApi.OPENGL ||
             config.version.getGraphicsApi() == GraphicsApi.DEFAULT_OPENGL
 
-        HorizonBridge.prepareLaunch(
+        HorizonBridge.nativePrepareLaunch(
             resourcesDir = resourcesRoot.absolutePath,
             gameHomeDir = gameHomeDir.absolutePath,
             playerName = config.account.username,

@@ -162,9 +162,9 @@ import android.graphics.Color as NativeColor
 import android.view.WindowInsets as AndroidWindowInsets
 
 
-private const val INTENT_RUN_GAME = "BUNDLE_RUN_GAME"
+internal const val INTENT_RUN_GAME = "BUNDLE_RUN_GAME"
 private const val INTENT_RUN_JAR = "INTENT_RUN_JAR"
-private const val INTENT_GAME_CONFIG = "INTENT_GAME_CONFIG"
+internal const val INTENT_GAME_CONFIG = "INTENT_GAME_CONFIG"
 private const val INTENT_JAR_INFO = "INTENT_JAR_INFO"
 
 data class LaunchSession(
