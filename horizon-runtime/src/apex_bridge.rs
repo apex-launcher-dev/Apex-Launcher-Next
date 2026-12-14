@@ -280,14 +280,51 @@ pub(crate) fn wire_mouse_to_winit(button: i32) -> MouseButton {
 
 fn prepare_resources_dir(config: &ApexLaunchConfig, app_home: &Path) -> PathBuf {
     let raw = &config.resources_dir;
-    if raw.is_dir() {
+    if raw.join("horizon-resources.json").is_file() {
         return raw.clone();
     }
+
+    let prepared = app_home
+        .join(".local/horizon-client")
+        .join(horizon_core::VANILLA_VERSION);
+    if horizon_client::official_install::ready(app_home) {
+        return prepared;
+    }
+
+    // Stage engine-data.zip where horizon_client::official_install expects it (`<app_home>/engine-data.zip`),
+    // then run Horizon's official resource preparation (downloads verified Mojang client/assets + rebuilds tables).
+    let home_zip = app_home.join("engine-data.zip");
+    if raw.is_file() && raw != &home_zip {
+        if let Some(parent) = home_zip.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::copy(raw, &home_zip);
+    }
+
+    if home_zip.is_file() {
+        match horizon_client::official_install::install(app_home, |done, total| {
+            if total > 0 && (done == total || done % (8 * 1024 * 1024) == 0) {
+                log::info!("ApexHost: preparing Horizon resources {}/{} MiB", done / 1048576, total / 1048576);
+            }
+        }) {
+            Ok(()) if prepared.join("horizon-resources.json").is_file() => {
+                log::info!("ApexHost: Horizon resources prepared cleanly at {}", prepared.display());
+                return prepared;
+            }
+            Ok(()) => {
+                log::warn!("ApexHost: official_install finished without horizon-resources.json");
+            }
+            Err(e) => {
+                log::warn!("ApexHost: official_install failed ({e}), attempting local engine-data extraction");
+            }
+        }
+    }
+
     let stage = app_home.join("apex-resources");
     let zip_candidate = if raw.is_file() {
         Some(raw.clone())
-    } else if app_home.join("engine-data.zip").is_file() {
-        Some(app_home.join("engine-data.zip"))
+    } else if home_zip.is_file() {
+        Some(home_zip)
     } else {
         None
     };
@@ -296,7 +333,7 @@ fn prepare_resources_dir(config: &ApexLaunchConfig, app_home: &Path) -> PathBuf 
     {
         log::warn!("ApexHost: failed extracting {}: {e}", zip_path.display());
     }
-    if stage.is_dir() {
+    if stage.join("horizon-resources.json").is_file() {
         return stage;
     }
     if config.game_home_dir.is_dir() {

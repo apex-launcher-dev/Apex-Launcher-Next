@@ -164,3 +164,102 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 14
+
+  build-dual-runtime-release-apk:
+    name: Build All-in-One Dual-Runtime Release APK (arm64-v8a)
+    needs: build-arm64-so
+    if: github.event_name == 'workflow_dispatch' && inputs.build_so == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+      CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+    steps:
+      - name: Checkout Apex-Launcher-Next
+        uses: actions/checkout@v4
+
+      - name: Download Horizon arm64 runtime & engine-data.zip
+        uses: actions/download-artifact@v4
+        with:
+          name: apex-horizon-runtime-arm64-v8a
+          path: horizon-dist
+
+      - name: Embed libhorizon_android.so & engine-data.zip into APK tree
+        run: |
+          mkdir -p CryogenicLauncher/src/main/jniLibs/arm64-v8a
+          mkdir -p CryogenicLauncher/src/main/assets/components/horizon
+          cp horizon-dist/jniLibs/arm64-v8a/libhorizon_android.so CryogenicLauncher/src/main/jniLibs/arm64-v8a/
+          cp horizon-dist/engine-data.zip CryogenicLauncher/src/main/assets/components/horizon/
+          ls -lh CryogenicLauncher/src/main/jniLibs/arm64-v8a/libhorizon_android.so
+          ls -lh CryogenicLauncher/src/main/assets/components/horizon/engine-data.zip
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          add-job-summary: on-failure
+
+      - name: Setup Rust toolchain (PetLib)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Cache Rust build (PetLib)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            PetLib/rust/target
+          key: petlib-rust-${{ runner.os }}-arm64-${{ hashFiles('PetLib/rust/Cargo.lock') }}
+          restore-keys: petlib-rust-${{ runner.os }}-arm64-
+
+      - name: Install cargo-ndk
+        run: |
+          version="4.1.2"
+          curl -sL "https://github.com/bbqsrc/cargo-ndk/releases/download/v${version}/cargo-ndk-x86_64-unknown-linux-gnu-v${version}.tgz" |
+            tar xz -C "$HOME/.cargo/bin" --strip-components=1
+          chmod +x "$HOME/.cargo/bin"/cargo-ndk*
+
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;25.2.9519653" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/25.2.9519653" >> "$GITHUB_ENV"
+
+      - name: Decode Apex Release Keystore
+        env:
+          APEX_KEYSTORE_BASE64: ${{ secrets.APEX_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "${APEX_KEYSTORE_BASE64:-}" ] || [ -z "${STORE_PASSWORD:-}" ] || [ -z "${KEY_PASSWORD:-}" ]; then
+            echo "::error::APEX_KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD secrets are required for Release signing."
+            exit 1
+          fi
+          printf '%s' "$APEX_KEYSTORE_BASE64" | base64 -d > CryogenicLauncher/apex_launcher.jks
+
+      - name: Build Signed All-in-One Dual-Runtime Release APK (arm64-v8a)
+        run: |
+          chmod +x gradlew
+          ./gradlew :CryogenicLauncher:assembleRelease -Darch=arm64 --stacktrace
+
+      - name: Verify Signed APK, PanVK & Embedded Horizon Runtime
+        run: |
+          APK=$(find CryogenicLauncher/build/outputs/apk/release -name "*.apk" | head -n 1)
+          test -n "$APK" && test -f "$APK"
+          ls -lh "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$APK"
+          unzip -l "$APK" | grep -E "lib/arm64-v8a/libhorizon_android\.so|lib/arm64-v8a/libvulkan_panfrost\.so|lib/arm64-v8a/libpojavexec\.so|assets/components/horizon/engine-data\.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ApexLauncher-DualRuntime-AllInOne-arm64-v8a-Release
+          path: CryogenicLauncher/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30

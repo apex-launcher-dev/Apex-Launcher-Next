@@ -74,6 +74,35 @@ object HorizonBridge {
         return candidates.firstOrNull { it.exists() }
     }
 
+    fun hasBundledEngineData(context: Context): Boolean = runCatching {
+        context.assets.open("components/horizon/engine-data.zip").close()
+        true
+    }.getOrDefault(false)
+
+    fun ensureResourcesPrepared(context: Context, fallbackGameHome: File): File? {
+        val targetZip = runCatching {
+            File(PathManager.DIR_COMPONENTS, "horizon/engine-data.zip")
+        }.getOrNull()
+        val filesEngineZip = File(context.filesDir, "engine-data.zip")
+
+        if ((!filesEngineZip.isFile || filesEngineZip.length() == 0L) && hasBundledEngineData(context)) {
+            runCatching {
+                context.assets.open("components/horizon/engine-data.zip").use { input ->
+                    filesEngineZip.parentFile?.mkdirs()
+                    val tmp = File(context.filesDir, "engine-data.zip.tmp")
+                    tmp.outputStream().use { out -> input.copyTo(out) }
+                    tmp.renameTo(filesEngineZip)
+                }
+            }.onFailure {
+                Logger.warning(TAG, "Failed extracting bundled engine-data.zip", it)
+            }
+        }
+        if (filesEngineZip.isFile && filesEngineZip.length() > 0L) {
+            return filesEngineZip
+        }
+        return findResourcesRoot(context, fallbackGameHome) ?: targetZip?.takeIf { it.isFile }
+    }
+
     fun isNativeRuntimeAvailable(context: Context): Boolean = findNativeLibrary(context) != null
 
     @SuppressLint("UnsafeDynamicallyLoadedCode")

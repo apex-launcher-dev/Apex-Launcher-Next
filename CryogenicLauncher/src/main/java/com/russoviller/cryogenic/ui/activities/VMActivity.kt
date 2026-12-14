@@ -1287,7 +1287,8 @@ fun runGame(
             gpuInfo = gpuInfo,
             vulkanSupported = vulkanSupported,
             horizonNativeLibPresent = HorizonBridge.isNativeRuntimeAvailable(context),
-            horizonAssetsPresent = HorizonBridge.findResourcesRoot(context, version.getGameDir()) != null,
+            horizonAssetsPresent = HorizonBridge.findResourcesRoot(context, version.getGameDir()) != null ||
+                HorizonBridge.hasBundledEngineData(context),
             selectedDriverId = version.getDriver(),
             androidApiLevel = Build.VERSION.SDK_INT,
             panvkBuiltInAvailable = DriverPluginManager.hasBuiltInPanvk(context),

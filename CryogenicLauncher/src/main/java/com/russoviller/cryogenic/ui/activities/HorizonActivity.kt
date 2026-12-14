@@ -141,7 +141,7 @@ class HorizonActivity :
             return
         }
 
-        val resourcesRoot = HorizonBridge.findResourcesRoot(this, config.version.getGameDir())
+        val resourcesRoot = HorizonBridge.ensureResourcesPrepared(this, config.version.getGameDir())
             ?: config.version.getGameDir()
         val gameHomeDir = config.version.getGameDir().apply { mkdirs() }
         val resolvedDriver = resolveVulkanDriverPath(config)
