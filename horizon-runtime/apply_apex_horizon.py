@@ -128,6 +128,14 @@ impl KeyEvent {
 
 
 def patch_android_main(repo: Path) -> None:
+    resource_install = repo / "crates/horizon-client/src/resource_install.rs"
+    replace_exact(
+        resource_install,
+        "pub(crate) fn extract(archive: &Path, destination: &Path) -> Result<()> {",
+        "pub fn extract(archive: &Path, destination: &Path) -> Result<()> {",
+        "resource_install::extract pub",
+    )
+
     client_src = repo / "crates/horizon-client/src"
     for fname in ("apex_bridge.rs", "apex_vulkan.rs", "apex_android_opt.rs"):
         shutil.copy2(SRC / fname, client_src / fname)
