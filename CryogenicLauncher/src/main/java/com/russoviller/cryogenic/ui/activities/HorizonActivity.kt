@@ -269,7 +269,13 @@ class HorizonActivity :
                     }
                     LaunchedEffect(runtimeError) {
                         runtimeError?.let { err ->
-                            CryoToast.makeText(this@HorizonActivity, err, Toast.LENGTH_LONG).show()
+                            Logger.error(TAG, "Displaying Horizon runtime error in ErrorActivity: $err")
+                            showError(
+                                context = this@HorizonActivity,
+                                e = IllegalStateException(err),
+                                canRestart = true
+                            )
+                            finish()
                         }
                     }
 

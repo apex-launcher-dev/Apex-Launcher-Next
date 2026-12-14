@@ -38,15 +38,21 @@ def patch_research_lock(repo: Path) -> None:
         return
     changed = False
     manifests = mc.setdefault("accepted_manifest_sha1", [])
-    latest_manifest = "a49f7d618fe9028d0a983d6dc24c8194b0e5dfb7"
-    if latest_manifest not in manifests and mc.get("manifest_sha1") != latest_manifest:
-        manifests.append(latest_manifest)
-        changed = True
+    for latest_manifest in (
+        "a49f7d618fe9028d0a983d6dc24c8194b0e5dfb7",
+        "cf8ca75bcb68deb12823f203e90ee41e59c174ce",
+    ):
+        if latest_manifest not in manifests and mc.get("manifest_sha1") != latest_manifest:
+            manifests.append(latest_manifest)
+            changed = True
     assets = mc.setdefault("accepted_asset_index_sha1", [])
-    latest_asset = "4ae5e74d691076cb661cb15ddcc3f6a29cc231c1"
-    if latest_asset not in assets:
-        assets.append(latest_asset)
-        changed = True
+    for latest_asset in (
+        "4ae5e74d691076cb661cb15ddcc3f6a29cc231c1",
+        "0e12c746b66ffa00caa857e5fefe7687857f1fde",
+    ):
+        if latest_asset not in assets and mc.get("asset_index_sha1") != latest_asset:
+            assets.append(latest_asset)
+            changed = True
     if changed:
         lock_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
