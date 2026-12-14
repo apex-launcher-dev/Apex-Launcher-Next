@@ -261,7 +261,7 @@ def patch_game_rs(repo: Path) -> None:
 
     apex_pump_impl = """
 #[cfg(target_os = "android")]
-impl Game {
+impl Game<'_> {
     fn apex_pump_injected_events(&mut self, event_loop: &dyn EventLoopCtl) {
         if !crate::apex_bridge::is_active() {
             return;

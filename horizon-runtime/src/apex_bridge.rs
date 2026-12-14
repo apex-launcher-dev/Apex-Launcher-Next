@@ -10,7 +10,7 @@ use jni::JNIEnv;
 use jni::objects::{GlobalRef, JClass, JString, JValue};
 use jni::sys::{jboolean, jdouble, jfloat, jint};
 use winit::application::ApplicationHandler;
-use winit::event::{DeviceEvent, DeviceId, ElementState, MouseButton, WindowEvent};
+use winit::event::{DeviceEvent, DeviceId, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow};
 use winit::keyboard::KeyCode;
 use winit::window::WindowId;
@@ -292,7 +292,7 @@ fn prepare_resources_dir(config: &ApexLaunchConfig, app_home: &Path) -> PathBuf 
         None
     };
     if let Some(zip_path) = zip_candidate
-        && let Err(e) = crate::resource_install::extract(&zip_path, &stage)
+        && let Err(e) = horizon_client::resource_install::extract(&zip_path, &stage)
     {
         log::warn!("ApexHost: failed extracting {}: {e}", zip_path.display());
     }

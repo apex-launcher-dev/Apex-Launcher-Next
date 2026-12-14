@@ -58,7 +58,7 @@ pub(crate) fn install_custom_driver(explicit_path: Option<&str>) {
 
     // Keep `handle` intentionally open for process lifetime so ICD code pages remain mapped.
     unsafe {
-        wgpu_hal::vulkan::set_custom_get_instance_proc_addr(proc_addr);
+        wgpu::hal::vulkan::set_custom_get_instance_proc_addr(proc_addr);
     }
     CUSTOM_DRIVER_INSTALLED.store(true, Ordering::Release);
     log::info!("ApexVulkan: hooked custom Vulkan driver {driver_path}");
