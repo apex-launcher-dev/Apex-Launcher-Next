@@ -8,6 +8,7 @@ cleanly onto a checkout of saryu14-hyc/horizon-android.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shutil
 import sys
@@ -24,6 +25,30 @@ def replace_exact(path: Path, old: str, new: str, label: str) -> None:
     if old not in text:
         raise RuntimeError(f"Patch anchor not found in {path} for [{label}]")
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+def patch_research_lock(repo: Path) -> None:
+    """Adds Mojang's republished 26.3 manifest & asset index hashes (client/server JAR pins remain identical)."""
+    lock_path = repo / "research-lock.json"
+    if not lock_path.is_file():
+        return
+    data = json.loads(lock_path.read_text(encoding="utf-8"))
+    mc = data.get("minecraft")
+    if not isinstance(mc, dict):
+        return
+    changed = False
+    manifests = mc.setdefault("accepted_manifest_sha1", [])
+    latest_manifest = "a49f7d618fe9028d0a983d6dc24c8194b0e5dfb7"
+    if latest_manifest not in manifests and mc.get("manifest_sha1") != latest_manifest:
+        manifests.append(latest_manifest)
+        changed = True
+    assets = mc.setdefault("accepted_asset_index_sha1", [])
+    latest_asset = "4ae5e74d691076cb661cb15ddcc3f6a29cc231c1"
+    if latest_asset not in assets:
+        assets.append(latest_asset)
+        changed = True
+    if changed:
+        lock_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
 def patch_wgpu_hal(repo: Path) -> None:
@@ -427,6 +452,7 @@ def main() -> int:
         print(f"Error: {repo} is not a valid horizon-android checkout.", file=sys.stderr)
         return 1
 
+    patch_research_lock(repo)
     patch_wgpu_hal(repo)
     patch_winit(repo)
     patch_android_main(repo)
