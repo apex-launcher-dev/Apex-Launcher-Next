@@ -258,8 +258,8 @@ def check_gate_5_licensing_and_update() -> None:
     if ("Based on Cryogenic Launcher by" not in legal_ui or
             "Cryogenic Launcher — created by" not in legal_ui):
         err(gate, "CryoLegalUi.kt missing required RVCLapk1.1 §4.1 / §4.2 attribution notices")
-    if "Apex Team Launcher" not in about or "saryu14-hyc" not in about:
-        err(gate, "AboutInfoScreen.kt missing Apex Team Launcher or saryu14-hyc credits")
+    if "Apex Team" not in about or "saryu14-hyc" not in about:
+        err(gate, "AboutInfoScreen.kt missing Apex Team or saryu14-hyc credits")
 
 
 def check_gate_6_git_secrets() -> None:

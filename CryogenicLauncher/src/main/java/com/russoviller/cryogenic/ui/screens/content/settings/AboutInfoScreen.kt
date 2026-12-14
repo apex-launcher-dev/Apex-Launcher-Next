@@ -559,7 +559,7 @@ private data class ApexAuthorEntry(
 
 private val apexAuthors = listOf(
     ApexAuthorEntry(
-        name = "Apex Team Launcher",
+        name = "Apex Team",
         roleRes = R.string.apex_author_team_role,
         avatarUrl = "https://avatars.githubusercontent.com/u/366839153?v=4",
         profileUrl = "https://github.com/apex-launcher-dev"
