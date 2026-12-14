@@ -1,12 +1,15 @@
 <div align="center">
 
-# ❄️ Cryogenic Launcher
+<img src="CryogenicLauncher/src/main/res/drawable/img_apex_brand.png" alt="Apex Launcher" width="128" />
 
-### A modern, futuristic and gamer-focused Minecraft launcher experience for Android.
+# Apex Launcher
 
-**Release:** `r1.8.6 - Hotfix` · **Platform:** Android · **Package architecture:** `arm64-v8a / armeabi-v7a`
+### Charcoal Red Liquid Glass UI/UX + ARM Mali PanVK & Multi-GPU *Minecraft: Java Edition* Launcher for Android
 
-[RussoViller WebPage](https://russoviller.github.io/RussoViller-WebPage/index.html#inicio)
+[![Release](https://img.shields.io/github/v/release/apex-launcher-dev/Apex-Launcher-Next?include_prereleases&label=Release&color=db324b)](https://github.com/apex-launcher-dev/Apex-Launcher-Next/releases)
+[![Release APK CI](https://github.com/apex-launcher-dev/Apex-Launcher-Next/actions/workflows/release_apk.yml/badge.svg)](https://github.com/apex-launcher-dev/Apex-Launcher-Next/actions/workflows/release_apk.yml)
+[![Debug APKs CI](https://github.com/apex-launcher-dev/Apex-Launcher-Next/actions/workflows/debug_apk.yml/badge.svg)](https://github.com/apex-launcher-dev/Apex-Launcher-Next/actions/workflows/debug_apk.yml)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 </div>
 
@@ -14,124 +17,96 @@
 
 ## About
 
-**Cryogenic Launcher** is an Android launcher **created by RussoViller**. It aims to bring Minecraft: Java Edition-related features together in a modern interface with its own visual personality, inspired by ice, futuristic technology and gaming aesthetics.
+**Apex Launcher** (`apex-launcher-dev/Apex-Launcher-Next`, package `com.apexlauncher.next`) is maintained by **Apex Team Launcher** (Founder / Developer: [**saryu14-hyc**](https://github.com/saryu14-hyc)). It succeeds the archived legacy repository [`apex-launcher-dev/Apex-Launcher`](https://github.com/apex-launcher-dev/Apex-Launcher).
 
-Its visual identity combines dark panels, translucent surfaces, glowing outlines, and shades of ice blue, cyan and turquoise. The goal is to create the feeling of a futuristic, frozen system while keeping navigation and features organized.
+Apex Launcher combines the modern **Cryogenic Launcher** interface base (**Charcoal Red** default theme, **Liquid Glass**, Theme Studio, Home Cards, HUD systems, and CryoMods) with Apex Launcher's native GPU detection, built-in **ARM Mali PanVK** driver support, and pre-launch component verification.
 
-> **Cryogenic Launcher — created by RussoViller.** Any copy, modified or not, must keep the creator's credits, and no one may claim to be its creator or owner (see [RVCLapk1.1](RVCLapk1.0.md)).
+> [!IMPORTANT]
+> **Based on Cryogenic Launcher by RussoViller.**
 >
-> **Cryogenic Launcher is an independent project, and its official version is developed and published by RussoViller.** It is not an official Zalith Launcher 2 product, is not endorsed by the Zalith Launcher 2 developers, and must not be represented as the original project.
-
-## ✨ Features
-
-- **Customization:** themes, custom colors, home screen wallpapers, rest mode and the theme studio.
-- **Liquid Glass**
-- **Skins:** install skins and capes from skin sites right inside the launcher.
-- **Download center:** mods, shaders, modpacks, textures and worlds.
-- **TikTok Live:** stream your game to TikTok straight from the launcher.
-- **Streamer mode:** widgets, images and texts over the game.
-- **ChunkBase**
-- **Delete Chunks:** erase unwanted chunks from your world to free up space!
-- **In-game menu:** music player, ChunkBase, textures and shaders without leaving the game.
-- **HUD systems:** Cryogenic, FCL and PojaRush HUDs, each with its own editor.
-- **Secondary Version:** play a second version in a floating window over the game.
-- **Gamepad support**
-- **File manager**
-- **CryoMods:** mods for the launcher itself.
-- **Save Settings:** export and import your whole launcher setup.
-
-## 🧬 Base project and acknowledgements
-
-Cryogenic Launcher is **RussoViller's own project**, with its own name, visual identity, interface, features and direction. It started from the code of **[Zalith Launcher 2](https://github.com/ZalithLauncher/ZalithLauncher2)** as a development base, and the parts of the code that come from it are credited to their original authors.
-
-Cryogenic Launcher is not the official Zalith Launcher 2 project and is not affiliated with or endorsed by its developers.
-
-**License of the inherited code:** the parts derived from Zalith Launcher 2 follow its license, **GNU GPL-3.0**, including the additional terms published by its authors. In practice this means:
-
-- The original copyright and license notices in the inherited code are kept.
-- The source code of each release is made available.
-- The app keeps a different name from the original and shows, in the app, that it is a modified version, as the Zalith Launcher 2 terms require.
-
-The ChunkBase tab uses **[cubiomes](https://github.com/Cubitect/cubiomes)** (MIT License) for biome and structure generation.
-
-Other credits: the TikTok live uses **[RootEncoder](https://github.com/pedroSG94/RootEncoder)** (Apache-2.0); the scroll effect comes from **[Miuix](https://github.com/compose-miuix-ui/miuix)** (Apache-2.0); the FCL HUD system ships the default HUD of **[Fold Craft Launcher](https://github.com/FCL-Team/FoldCraftLauncher)** (GPL-3.0); the PojaRush HUD icon and the PojaRush Bedrock HUD system come from **[PojaRush](https://github.com/WandersTest3/Pojarush_Test3)** by WandersTest3, used with the author's permission.
-
-**References:**
-- [Zalith Launcher 2 — official repository](https://github.com/ZalithLauncher/ZalithLauncher2)
-- [cubiomes — official repository](https://github.com/Cubitect/cubiomes)
-- [GNU GPL-3.0 — license text](https://www.gnu.org/licenses/gpl-3.0.html)
-
-## 📱 Release information
-
-| Item | Details |
-|---|---|
-| Application | Cryogenic Launcher |
-| Version | `r1.8.6 - Hotfix` |
-| APK filename | `CryogenicLauncher-r1.8.6-Hotfix-arm64-v8a.apk/CryogenicLauncher-r1.8.6-Hotfix-armeabi-v7a.apk` |
-| APK filename (IS) | `CryogenicLauncher-r1.8.6-Hotfix-arm64-v8a-IS.apk/CryogenicLauncher-r1.8.6-Hotfix-armeabi-v7a-IS.apk` |
-| Package architecture | ARM64/ARM32 (`arm64-v8a/armeabi-v7a`) |
-| Platform | Android |
-| Project identity | RussoViller |
-| Website | [russoviller.github.io](https://russoviller.github.io) |
-
-These APKs are built for ARM64 and ARM32 devices. The **IS** (Internal Storage) APKs keep the game files in the `CryogenicLauncher` folder of internal storage and install alongside the regular version. Compatibility with a particular device also depends on the Android version and the application's requirements.
-
-## 📥 Installation
-
-1. Download the APK provided by the project maintainer.
-2. Open the APK file on your Android device.
-3. If Android asks for permission, allow installation from that source.
-4. Complete the installation and launch Cryogenic Launcher.
-
-Only install APK files from sources you trust.
-
-## 🧩 Source code and CryoMods
-
-The full launcher source code is in this repository. Build instructions are in [`BUILDING.md`](BUILDING.md).
-
-**Launcher Mods (.cmod)** add new features to the launcher itself and, with CryoMod API 2, can also act inside the game (overlays over the game, keys and mouse, chat, game log, extra Java/Minecraft arguments). Install them in **Settings › Launcher › Launcher Mods** and use them from the **CryoMods** page.
-
-- [`CryoMod-Tutorial.txt`](CryoMod-Tutorial.txt): step-by-step guide, API reference and tips, including how to ask an AI to write a mod.
-- [`CryoMod-Example.cmod`](CryoMod-Example.cmod): a ready example to install and study.
-- [`CryoMod-CryoHUD.cmod`](CryoMod-CryoHUD.cmod): API 2 example (in-game HUD, quick command, auto-walk, chat alerts).
-- [`cmod-sdk`](cmod-sdk): build script and the example source.
-- API: [`CryogenicLauncher/src/main/java/com/russoviller/cryogenic/cmod/api`](CryogenicLauncher/src/main/java/com/russoviller/cryogenic/cmod/api).
-
-## ⚖️ Licensing
-
-Cryogenic Launcher includes third-party components and code based on Zalith Launcher 2. **A single proprietary license cannot replace the licenses that apply to those components.**
-
-- **Inherited or derivative code covered by GPL-3.0:** remains under GPL-3.0 and its applicable terms.
-- **Third-party libraries and components:** remain under their respective licenses.
-- **Original Cryogenic materials:** the name, branding, logo, original artwork, visual identity and original project materials are covered by `RVCLapk1.0.md` only to the extent that they are owned by this project and are not subject to another license.
-
-See [`RVCLapk1.0.md`](RVCLapk1.0.md) (**RVCLapk1.1**) for the full terms.
-
-### Attribution required (GPL-3.0, Section 7)
-
-- Every copy, modified or not, must keep visible in the app: **"Cryogenic Launcher — created by RussoViller"**, the official repository link and the creator credits.
-- No one may claim to be the creator or owner of Cryogenic Launcher or present a copy as the official release. Modified versions must state: **"Based on Cryogenic Launcher by RussoViller."**
-- Republishing the Launcher under another name while removing these credits is prohibited and terminates the right to distribute it.
-- Official APKs are signed with RussoViller's certificate (SHA-256 `c73a7377aa07507b2f215291c91f0e2f88e16e3b88219affcef56518ac30aa56`). Copies signed with another certificate show an **unofficial copy** warning inside the Launcher.
-
-## ⚠️ Notices
-
-- Cryogenic Launcher is an independent project, officially developed and published by RussoViller.
-- Minecraft is a trademark of its respective owners. This project does not claim official affiliation with Mojang or Microsoft.
-- Zalith Launcher 2 is a third-party project. Its authorship and rights remain acknowledged.
-- Features relying on external services may change or become unavailable.
-- Do not publish passwords, access tokens or other private credentials in screenshots, logs or public posts.
+> **Cryogenic Launcher — created by RussoViller** ([`RussoViller/Cryogenic-Launcher`](https://github.com/RussoViller/Cryogenic-Launcher)), built on the codebase of [**Zalith Launcher 2**](https://github.com/ZalithLauncher/ZalithLauncher2) and **PojavLauncher** under **GNU GPL-3.0** and [**RVCLapk1.1**](RVCLapk1.0.md).
+>
+> Apex Launcher is an independent modified derivative. It is **not** an official Cryogenic Launcher or Zalith Launcher 2 release, and is not affiliated with or endorsed by RussoViller, Zalith Launcher 2, Mojang, or Microsoft.
 
 ---
 
-<div align="center">
+## ✨ Features
 
-**Cryogenic Launcher r1.8.6 - Hotfix**
+### UI/UX & Launcher Capabilities
+- **Charcoal Red Default Theme (`Apex Crimson`):** Neutral dark charcoal surfaces (`#121214` / `#1C1C20`) paired with crimson accents (`#FF4D67` / `#DB324B`) active out-of-the-box across Splash, Welcome, Unpack, Shell, and Liquid Glass — with **Cryogenic** Ice Blue and 12+ other themes selectable in **Theme Studio**.
+- **Liquid Glass & Theme Studio:** Real-time preview, color saturation/vibrance/contrast sliders, animated gradients, custom wallpapers, presets, and Rest Mode.
+- **Account & Wardrobe Management:** Microsoft, offline, and Yggdrasil (`authlib-injector` / Ely.by / Nide8) accounts with skin & cape support.
+- **Download Center:** Install Minecraft versions, loaders, mods, shaders, modpacks, resource packs, and worlds.
+- **In-Game Tools & Streaming:**
+  - **ChunkBase** (`cubiomes`) biome/structure finder & **Delete Chunks** world trimmer.
+  - **HUD Systems:** Cryogenic, FCL, and PojaRush HUDs with dedicated editors.
+  - **TikTok Live** (`RootEncoder`), **Streamer Mode** overlays, **Secondary Version** floating window, in-game music player, file manager, gamepad support, and full config export/import.
+- **Launcher Mods (`.cmod`):** Extensible launcher & in-game agents via CryoMod API 2 (see [`CryoMod-Tutorial.txt`](CryoMod-Tutorial.txt), [`cmod-sdk`](cmod-sdk)).
 
-*Freeze the limits. Play beyond.*
+### GPU Detection, ARM Mali PanVK & Launch Stability
+- **Built-in PanVK (`arm64-v8a`):** Bundles `libvulkan_panfrost.so` from [**`JimVulkan/mali-panvk`**](https://github.com/JimVulkan/mali-panvk) (Mesa 27.0.0 Vulkan 1.4) for **Bifrost**, **Valhall**, and **5th Gen** ARM Mali GPUs on Android 12+ via `liblinkerhook` and `/dev/mali0` (`PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`).
+- **Custom Vulkan Driver Import:** Safe `.zip` importer for Turnip and PanVK drivers with zip-slip protection, SHA-256 tracking, and custom driver deletion.
+- **Multi-GPU & Renderer Auto-Config:** Identifies ARM Mali (`Midgard` through `5th Gen`), Qualcomm Adreno, Imagination PowerVR, and Samsung Xclipse (`GpuInfo`, `VulkanCapabilities`) to apply safe **MobileGlues** presets, Mesa disk shader cache, big.LITTLE CPU core affinity (`bigcoreaffinity.c`), and 24-bit → 16-bit EGL depth fallback (`gl_bridge.c`).
+- **Pre-Launch Component Integrity:** Verifies byte lengths & CRC32 checksums of core agent JARs (`authlib-injector.jar`, `nide8auth.jar`, Caciocavallo, `MioLibPatcher`) before launching the JVM and repairs corrupted assets automatically.
 
-Developed under the **RussoViller** identity.
+---
 
-[RussoViller WebPage](https://russoviller.github.io/RussoViller-WebPage/index.html#inicio)
+## 📱 Releases & Installation
 
-</div>
+| Item | Details |
+|---|---|
+| Application | Apex Launcher |
+| Package ID | `com.apexlauncher.next` |
+| Architecture | `arm64-v8a` |
+| Latest Stable | `v3.0.0` (`ApexLauncher-3.0.0-arm64-v8a.apk`) |
+| Latest Pre-Release | `v3.0.1-pre1` (`ApexLauncher-3.0.1-pre1-arm64-v8a.apk` — sets Charcoal Red default UI/UX) |
+| Maintainer | **Apex Team Launcher** ([saryu14-hyc](https://github.com/saryu14-hyc)) |
+
+1. Download the signed `.apk` from [**Releases**](https://github.com/apex-launcher-dev/Apex-Launcher-Next/releases).
+2. Open the APK on your Android device (allow unknown sources if prompted) and install.
+3. Only install APKs from trusted sources.
+
+> [!NOTE]
+> Android 32-bit (`armeabi-v7a`) and Internal Storage (`-IS`) debug artifacts are also built by [`debug_apk.yml`](.github/workflows/debug_apk.yml); note that built-in PanVK is supported on `arm64-v8a` devices with Bifrost/Valhall/5th-Gen Mali GPUs on Android 12+.
+
+---
+
+## 🧩 Build From Source & Verification
+
+Full environment requirements are documented in [`BUILDING.md`](BUILDING.md) (JDK 21, Android SDK `compileSdk 37` / `platforms;android-37.2`, NDK `25.2.9519653`, Rust + `cargo-ndk`).
+
+```bash
+# 1. Run standalone 6-gate repository audit
+python3 scripts/apex_audit.py
+
+# 2. Run Compose UI, GPU, PanVK & versioning unit tests (arm64)
+./gradlew :CryogenicLauncher:testDebugUnitTest \
+  --tests "com.russoviller.cryogenic.ui.ApexUiAndConfigVerifierTest" \
+  --tests "com.russoviller.cryogenic.game.plugin.driver.DriverMetaTest" \
+  --tests "com.russoviller.cryogenic.game.renderer.mali.MaliGpuTuningTest" \
+  --tests "com.russoviller.cryogenic.game.launch.MaliLaunchEnvTest" \
+  --tests "com.russoviller.cryogenic.viewmodel.CryoVersionCodeTest" \
+  -Darch=arm64
+
+# 3. Build Release APK (arm64-v8a)
+./gradlew :CryogenicLauncher:assembleRelease -Darch=arm64
+```
+
+Without the Apex release keystore (`CryogenicLauncher/apex_launcher.jks`, kept out of Git via CI secrets), Gradle release outputs require your own signing key. Debug CI artifacts are signed with `.github/ci/debug.keystore`.
+
+---
+
+## ⚖️ Licensing, Signing & Credits
+
+This repository is licensed under **[GNU GPL-3.0](LICENSE)** with supplemental **Section 7** terms under [**RVCLapk1.1**](RVCLapk1.0.md) (see also [`NOTICE`](NOTICE)):
+
+- **Required Attribution:** Every copy must visibly preserve **"Cryogenic Launcher — created by RussoViller"** (`https://github.com/RussoViller/Cryogenic-Launcher`) and **"Based on Cryogenic Launcher by RussoViller."** inside the application and source notices.
+- **Release Signing Proof:**
+  - **Apex Launcher Next** releases in this repository are signed with Apex Launcher's certificate (`SHA-256: 08:82:C4:5D:3B:08:D8:92:F2:B8:5D:40:5A:69:E8:B8:0E:09:01:4A:63:83:C9:1B:05:F2:DE:FA:93:9F:B4:46`).
+  - Official **Cryogenic Launcher** releases by RussoViller are signed with RussoViller's certificate (`SHA-256: c7:3a:73:77:aa:07:50:7b:2f:21:52:91:c9:1f:0e:2f:88:e1:6e:3b:88:21:9a:ff:ce:f5:65:18:ac:30:aa:56`).
+- **Inherited Code & Third-Party Libraries:** Retain their respective copyright notices and licenses.
+
+### Open-Source Credits
+- **Upstream Base:** [**Cryogenic Launcher**](https://github.com/RussoViller/Cryogenic-Launcher) (RussoViller), [**Zalith Launcher 2**](https://github.com/ZalithLauncher/ZalithLauncher2) (MovTery and contributors), [**PojavLauncher**](https://github.com/PojavLauncherTeam/PojavLauncher)
+- **GPU, Renderers & Native:** [**JimVulkan/mali-panvk**](https://github.com/JimVulkan/mali-panvk), [**Mesa / PanVK**](https://mesa3d.org/), [**MobileGlues**](https://github.com/MobileGL-Dev/MobileGlues), [**cubiomes**](https://github.com/Cubitect/cubiomes) (MIT), [**SDL3**](https://github.com/libsdl-org/SDL), [**ByteHook**](https://github.com/bytedance/bhook)
+- **UI, Media & HUD Credits:** Jetpack Compose, Material 3 Expressive, Navigation 3, [**Miuix**](https://github.com/compose-miuix-ui/miuix) (Apache-2.0), [**RootEncoder**](https://github.com/pedroSG94/RootEncoder) (Apache-2.0), [**Fold Craft Launcher**](https://github.com/FCL-Team/FoldCraftLauncher) (GPL-3.0), [**PojaRush**](https://github.com/WandersTest3/Pojarush_Test3) (WandersTest3)
