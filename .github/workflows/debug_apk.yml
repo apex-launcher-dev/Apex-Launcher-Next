@@ -16,6 +16,8 @@ on:
       - 'LICENSE'
       - 'NOTICE'
       - 'sponsors/**'
+      - 'horizon-runtime/**'
+      - '.github/workflows/horizon_runtime.yml'
       - '.github/workflows/sponsors.yml'
       - '.github/scripts/**'
   workflow_dispatch:

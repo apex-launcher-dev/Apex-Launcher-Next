@@ -87,8 +87,17 @@ pub(crate) unsafe fn custom_get_instance_proc_addr() -> Option<vk::PFN_vkGetInst
 
 
 def patch_winit(repo: Path) -> None:
+    android_mod = repo / "third_party/winit/src/platform_impl/android/mod.rs"
+    replace_exact(
+        android_mod,
+        "#[derive(Debug, Clone, Eq, PartialEq, Hash)]\npub struct KeyEventExtra {}",
+        "#[derive(Debug, Default, Clone, Eq, PartialEq, Hash)]\npub struct KeyEventExtra {}",
+        "winit android KeyEventExtra derive Default",
+    )
+
     event_rs = repo / "third_party/winit/src/event.rs"
     helper = """
+#[cfg(android_platform)]
 impl KeyEvent {
     /// Builds a synthetic `KeyEvent` for external touch/control-map bridges on Android.
     pub fn synthetic_apex(
@@ -105,7 +114,7 @@ impl KeyEvent {
             location: keyboard::KeyLocation::Standard,
             state,
             repeat,
-            platform_specific: Default::default(),
+            platform_specific: platform_impl::KeyEventExtra {},
         }
     }
 }
