@@ -41,6 +41,9 @@
 
 
 -keep class com.russoviller.cryogenic.bridge.** { *; }
+-keep class com.russoviller.cryogenic.game.horizon.** { *; }
+-keep class com.russoviller.cryogenic.game.launch.RuntimeMode { *; }
+-keep class com.russoviller.cryogenic.game.launch.RuntimeFallbackReason { *; }
 -keep class com.russoviller.cryogenic.utils.device.VulkanChecker {
     *;
 }
