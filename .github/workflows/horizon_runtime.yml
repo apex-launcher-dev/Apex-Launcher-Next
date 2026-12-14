@@ -251,7 +251,7 @@ jobs:
       - name: Run Unit Tests & Build Signed All-in-One Dual-Runtime Release APK (arm64-v8a)
         run: |
           chmod +x gradlew
-          ./gradlew :CryogenicLauncher:testReleaseUnitTest -Darch=arm64 --tests "com.russoviller.cryogenic.game.launch.DualRuntimePolicyTest" --tests "com.russoviller.cryogenic.game.horizon.HorizonInputMapperTest" --stacktrace
+          ./gradlew :CryogenicLauncher:testDebugUnitTest -Darch=arm64 --tests "com.russoviller.cryogenic.game.launch.DualRuntimePolicyTest" --tests "com.russoviller.cryogenic.game.horizon.HorizonInputMapperTest" --stacktrace
           ./gradlew :CryogenicLauncher:assembleRelease -Darch=arm64 --stacktrace
 
       - name: Verify Signed APK, PanVK & Embedded Horizon Runtime
