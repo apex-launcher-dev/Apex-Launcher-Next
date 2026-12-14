@@ -78,6 +78,7 @@ import com.russoviller.cryogenic.ui.theme.launcherColorScheme
 fun themeTypeName(type: ColorThemeType): String = stringResource(
     when (type) {
         ColorThemeType.DYNAMIC -> R.string.theme_color_dynamic
+        ColorThemeType.APEX_CRIMSON -> R.string.cryo_theme_apex_crimson
         ColorThemeType.CRYOGENIC -> R.string.theme_color_cryogenic
         ColorThemeType.APPLE -> R.string.cryo_theme_apple
         ColorThemeType.VOLCANIC -> R.string.cryo_theme_volcanic

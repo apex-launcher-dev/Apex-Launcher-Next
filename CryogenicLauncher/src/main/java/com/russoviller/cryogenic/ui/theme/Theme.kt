@@ -146,14 +146,16 @@ private fun baseLauncherColorScheme(
     colorTheme == ColorThemeType.VERDEJANTE -> if (darkTheme) customDark(color = Color(0xFF00FF53), style = PaletteStyle.Vibrant)
         else customLight(color = Color(0xFF00FF53), style = PaletteStyle.Vibrant)
     darkTheme -> when (colorTheme) {
+        ColorThemeType.APEX_CRIMSON -> apexCrimsonDark
         ColorThemeType.CRYOGENIC -> cryogenicDark
         ColorThemeType.CUSTOM -> customDark(color = customColor, style = customPaletteStyle)
-        else -> cryogenicDark
+        else -> apexCrimsonDark
     }
     else -> when (colorTheme) {
+        ColorThemeType.APEX_CRIMSON -> apexCrimsonLight
         ColorThemeType.CRYOGENIC -> cryogenicLight
         ColorThemeType.CUSTOM -> customLight(color = customColor, style = customPaletteStyle)
-        else -> cryogenicLight
+        else -> apexCrimsonLight
     }
 }
 

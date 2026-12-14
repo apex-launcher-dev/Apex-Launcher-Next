@@ -32,6 +32,8 @@ data class ColorTheme(
 
 enum class ColorThemeType {
     DYNAMIC,
+    /** Apex default theme: neutral Charcoal surfaces with Crimson Red accents */
+    APEX_CRIMSON,
     CRYOGENIC,
     /** Maçã (substitui o antigo Grafite) */
     APPLE,

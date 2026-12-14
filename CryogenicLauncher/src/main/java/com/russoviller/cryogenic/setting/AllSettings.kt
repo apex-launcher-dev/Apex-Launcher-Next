@@ -20,8 +20,6 @@ package com.russoviller.cryogenic.setting
 
 import android.os.Build
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import com.materialkolor.PaletteStyle
 import com.russoviller.layer_controller.utils.snap.SnapMode
 import com.russoviller.cryogenic.BuildKeys
@@ -403,7 +401,7 @@ object AllSettings : SettingsRegistry() {
      */
     val launcherColorTheme = enumSetting(
         "launcherColorTheme",
-        ColorThemeType.CRYOGENIC,
+        ColorThemeType.APEX_CRIMSON,
         //o tema Grafite foi removido: quem usava passa para o Maçã
         legacyNames = mapOf("URBAN_ASH" to ColorThemeType.APPLE)
     )
@@ -411,7 +409,7 @@ object AllSettings : SettingsRegistry() {
     /**
      * 自定义颜色主题色
      */
-    val launcherCustomColor = intSetting("launcherCustomColor", Color.Blue.toArgb())
+    val launcherCustomColor = intSetting("launcherCustomColor", 0xFFDB324B.toInt())
 
     /**
      * 自定义颜色配色风格

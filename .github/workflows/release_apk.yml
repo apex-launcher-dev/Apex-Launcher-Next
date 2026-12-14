@@ -18,6 +18,11 @@ on:
         required: true
         default: true
         type: boolean
+      prerelease:
+        description: "Mark GitHub Release as a pre-release"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -128,7 +133,7 @@ jobs:
       - name: Upload Release Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ApexLauncher-3.0.0-arm64-v8a-Release
+          name: ApexLauncher-${{ inputs.tag_name }}-arm64-v8a-Release
           path: CryogenicLauncher/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
@@ -139,10 +144,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           APK=$(find CryogenicLauncher/build/outputs/apk/release -name "*.apk" | head -n 1)
+          TITLE="${{ inputs.release_title }}"
+          export TITLE
           python3 - <<'PY'
-          notes = """### Apex Launcher 3.0.0
-          Clean Cryogenic Launcher UI/UX base (Liquid Glass, Theme Studio, CryoHome, Wallpaper Engine, CryoSidebar, Settings) combined with Apex Launcher's GPU detection & PanVK engine:
+          import os
+          title = os.environ["TITLE"]
+          notes = f"""### {title}
+          Clean Cryogenic Launcher UI/UX base (Liquid Glass, Theme Studio, CryoHome, Wallpaper Engine, CryoSidebar, Settings) with **Charcoal Red** (`Apex Crimson`) as the default initial theme and Apex Launcher's GPU detection & PanVK engine:
 
+          - **Charcoal Red Default UI/UX**: Neutral dark charcoal surfaces (`#121214` / `#1C1C20`) + Crimson Red accents (`#FF4D67` / `#DB324B`) active out-of-the-box across Splash, Welcome, Unpack, Shell, and Liquid Glass (Cryogenic Ice Blue remains selectable in Theme Studio)
           - **ARM Mali PanVK Built-in**: Embedded `libvulkan_panfrost.so` (`arm64-v8a`, JimVulkan Mesa 27.0.0 Vulkan 1.4) + automatic Bifrost/Valhall/5th-Gen Mali tuning & `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`
           - **GPU & Driver Auto-Config**: Adreno Turnip, Mali PanVK + MobileGlues presets, PowerVR/Xclipse safe defaults, and custom PanVK/Turnip ZIP importer + delete support
           - **Apex Rebrand & Attribution**: Apex Launcher icons, Splash, Welcome, Sidebar, X-Mode, Discord RPC, and update checker pointed to `apex-launcher-dev/Apex-Launcher-Next`
@@ -154,7 +164,12 @@ jobs:
           """
           open("/tmp/release_notes.md", "w").write("\n".join(line[10:] if line.startswith("          ") else line for line in notes.splitlines()) + "\n")
           PY
+          PRERELEASE_FLAG=""
+          if [ "${{ inputs.prerelease }}" = "true" ]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
           gh release create "${{ inputs.tag_name }}" "$APK" \
             --title "${{ inputs.release_title }}" \
             --notes-file /tmp/release_notes.md \
+            $PRERELEASE_FLAG \
             || gh release upload "${{ inputs.tag_name }}" "$APK" --clobber

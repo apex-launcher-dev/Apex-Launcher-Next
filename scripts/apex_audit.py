@@ -139,6 +139,14 @@ def check_gate_2_branding() -> None:
         if bad in en_xml or bad in id_xml:
             err(gate, f"Leftover Cryogenic/ice theme copy found in strings.xml: '{bad}'")
 
+    all_settings = read_text(JAVA_SRC / "com/russoviller/cryogenic/setting/AllSettings.kt")
+    if "ColorThemeType.APEX_CRIMSON" not in all_settings:
+        err(gate, "AllSettings.kt launcherColorTheme does not default to ColorThemeType.APEX_CRIMSON (Charcoal Red).")
+
+    cryo_glass = read_text(JAVA_SRC / "com/russoviller/cryogenic/ui/components/CryoGlass.kt")
+    if "mutableStateOf(ApexCrimsonSpec)" not in cryo_glass:
+        err(gate, "CryoGlass.kt CryoTheme.spec does not initialize to ApexCrimsonSpec.")
+
 
 def check_gate_3_resources_and_locales() -> None:
     gate = "Resources/XML"

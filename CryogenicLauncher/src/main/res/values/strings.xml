@@ -3123,6 +3123,7 @@
     <string name="cryo_hud_bedrock_drop_desc">Bedrock HUDs: holding a hotbar slot keeps dropping items (Q), like Bedrock Edition.</string>
     <string name="cryo_hud_bedrock_drop_interval">Drop interval</string>
     <string name="cryo_hud_picker_hint">HUDs of all systems: picking one from another system switches to it.</string>
+    <string name="cryo_theme_apex_crimson">Charcoal Red</string>
     <string name="cryo_theme_apple">Apple</string>
     <string name="hude_bedrock">Bedrock</string>
     <string name="hude_bedrock_title">Bedrock buttons</string>

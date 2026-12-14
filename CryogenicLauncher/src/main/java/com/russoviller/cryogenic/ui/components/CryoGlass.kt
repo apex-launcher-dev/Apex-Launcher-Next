@@ -68,6 +68,16 @@ data class CryoSpec(
     val gradient: List<Color>? = null
 )
 
+/** Tema Charcoal Red (padrão Apex): carvão neutro escuro com vermelho carmesim vivo. */
+private val ApexCrimsonSpec = CryoSpec(
+    ice = Color(0xFFFF4D67),
+    iceSoft = Color(0xFFD92642),
+    aurora = Color(0xFFFF9AA8),
+    frost = Color(0xFFF5F3F5),
+    deep = Color(0xFF101013),
+    navy = Color(0xFF1C1C21)
+)
+
 private val CryogenicSpec = CryoSpec(
     ice = Color(0xFF7FD8FF),
     iceSoft = Color(0xFF4FB8F0),
@@ -205,6 +215,7 @@ fun cryoBrownSpec(seed: Color): CryoSpec {
 }
 
 fun cryoSpecFor(type: ColorThemeType, scheme: ColorScheme, customColor: Color? = null): CryoSpec = when (type) {
+    ColorThemeType.APEX_CRIMSON -> ApexCrimsonSpec
     ColorThemeType.CRYOGENIC -> CryogenicSpec
     ColorThemeType.SILVER -> SilverSpec
     ColorThemeType.CUSTOM -> if (customColor != null && isAchromatic(customColor)) cryoNeutralSpec(customColor)
@@ -296,7 +307,7 @@ fun cryoSpecFor(type: ColorThemeType, scheme: ColorScheme, customColor: Color? =
 }
 
 object CryoTheme {
-    var spec by mutableStateOf(CryogenicSpec)
+    var spec by mutableStateOf(ApexCrimsonSpec)
     @Volatile var inGame: Boolean = false
     val gradientPhase = mutableFloatStateOf(0f)
 }
@@ -907,7 +918,7 @@ fun CryoWallpaper(
 
     Box(
         modifier = modifier
-            .background(Color(0xFF0A1424))
+            .background(CryoGlassColors.Deep)
             .then(if (blurred) Modifier.blur(blur.dp) else Modifier)
     ) {
         androidx.compose.foundation.Image(

@@ -26,9 +26,12 @@ import com.russoviller.cryogenic.setting.findBestRAMAllocation
 import com.russoviller.cryogenic.ui.components.CryoAnimatedLogo
 import com.russoviller.cryogenic.ui.components.CryoAnimatedTitle
 import com.russoviller.cryogenic.ui.components.CryoLogo
+import com.russoviller.cryogenic.ui.components.CryoTheme
 import com.russoviller.cryogenic.ui.preview.ShadowMMKV
 import com.russoviller.cryogenic.ui.screens.content.settings.CryoUpdateCard
 import com.russoviller.cryogenic.ui.screens.content.settings.GpuDiagnosticsCard
+import com.russoviller.cryogenic.ui.theme.ColorThemeType
+import com.russoviller.cryogenic.ui.theme.launcherColorScheme
 import com.russoviller.cryogenic.utils.device.GpuVendor
 import com.russoviller.cryogenic.utils.device.MaliArchitecture
 import com.russoviller.cryogenic.utils.device.parseGpuInfo
@@ -148,6 +151,28 @@ class ApexUiAndConfigVerifierTest {
             assertTrue(ctx.getString(R.string.apex_about_based_on).contains("RussoViller"))
             assertTrue(ctx.getString(R.string.game_vulkan_check_turnip, "true (PanVK)").contains("PanVK"))
             assertTrue(ctx.getString(R.string.apex_gpu_note_low_ram_heap, 768).contains("768"))
+            assertTrue(ctx.getString(R.string.cryo_theme_apex_crimson).contains("Charcoal Red"))
         }
+    }
+
+    @Test
+    fun defaultThemeIsCharcoalRed() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals(ColorThemeType.APEX_CRIMSON, AllSettings.launcherColorTheme.defaultValue)
+
+        val defaultSpec = CryoTheme.spec
+        assertTrue("Expected crimson accent red > blue", defaultSpec.ice.red > defaultSpec.ice.blue)
+        assertTrue("Expected neutral dark charcoal base", defaultSpec.deep.red < 0.15f && defaultSpec.deep.blue < 0.15f)
+
+        val scheme = launcherColorScheme(
+            context = ctx,
+            colorTheme = ColorThemeType.APEX_CRIMSON,
+            darkTheme = true,
+            customColor = androidx.compose.ui.graphics.Color(0xFFDB324B),
+            customPaletteStyle = com.materialkolor.PaletteStyle.Fidelity,
+            dynamicColor = false
+        )
+        assertTrue("Expected crimson primary in dark scheme", scheme.primary.red > scheme.primary.blue)
+        assertTrue("Expected dark charcoal background", scheme.background.red < 0.15f && scheme.background.blue < 0.15f)
     }
 }

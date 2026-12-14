@@ -193,7 +193,7 @@ private fun getSeedColor(context: Context, darkTheme: Boolean): Int {
                     context.resources.getColor(android.R.color.system_accent1_200, context.theme)
                 }
             } else {
-                getPredefinedSeedColor(ColorThemeType.CRYOGENIC, darkTheme)
+                getPredefinedSeedColor(ColorThemeType.APEX_CRIMSON, darkTheme)
             }
         }
         ColorThemeType.CUSTOM -> AllSettings.launcherCustomColor.state
@@ -203,6 +203,7 @@ private fun getSeedColor(context: Context, darkTheme: Boolean): Int {
 
 private fun getPredefinedSeedColor(theme: ColorThemeType, darkTheme: Boolean): Int {
     return when (theme) {
+        ColorThemeType.APEX_CRIMSON -> if (darkTheme) ApexCrimsonPalette.SEED_DARK.toInt() else ApexCrimsonPalette.SEED_LIGHT.toInt()
         ColorThemeType.CRYOGENIC -> if (darkTheme) CryoPalette.SEED_DARK.toInt() else CryoPalette.SEED_LIGHT.toInt()
         ColorThemeType.APPLE -> 0xFFE8132B.toInt()
         ColorThemeType.VOLCANIC -> 0xFFFF5A1F.toInt()
@@ -214,7 +215,7 @@ private fun getPredefinedSeedColor(theme: ColorThemeType, darkTheme: Boolean): I
         ColorThemeType.GOLD -> 0xFFFFC21A.toInt()
         ColorThemeType.SAKURA -> 0xFFFF8DC0.toInt()
         ColorThemeType.SILVER -> 0xFFB8C2CE.toInt()
-        else -> CryoPalette.SEED_LIGHT.toInt()
+        else -> ApexCrimsonPalette.SEED_LIGHT.toInt()
     }
 }
 
