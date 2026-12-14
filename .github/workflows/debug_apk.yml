@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - main
+      - feat/dual-runtime
     paths-ignore:
       - '**.md'
       - '**.txt'
@@ -108,6 +109,8 @@ jobs:
             --tests "com.russoviller.cryogenic.game.plugin.driver.DriverMetaTest" \
             --tests "com.russoviller.cryogenic.game.renderer.mali.MaliGpuTuningTest" \
             --tests "com.russoviller.cryogenic.game.launch.MaliLaunchEnvTest" \
+            --tests "com.russoviller.cryogenic.game.launch.DualRuntimePolicyTest" \
+            --tests "com.russoviller.cryogenic.game.horizon.HorizonInputMapperTest" \
             --tests "com.russoviller.cryogenic.viewmodel.CryoVersionCodeTest" \
             -Darch=arm64 \
             -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 \

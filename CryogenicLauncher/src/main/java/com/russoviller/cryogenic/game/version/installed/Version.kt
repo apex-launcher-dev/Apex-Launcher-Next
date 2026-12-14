@@ -29,6 +29,7 @@ import com.russoviller.cryogenic.BuildConfig
 import com.russoviller.cryogenic.BuildKeys
 import com.russoviller.cryogenic.context.GlobalContext
 import com.russoviller.cryogenic.game.launch.LogName
+import com.russoviller.cryogenic.game.launch.RuntimeMode
 import com.russoviller.cryogenic.game.path.getVersionsHome
 import com.russoviller.cryogenic.game.support.touch_controller.VibrationHandler
 import com.russoviller.cryogenic.path.PathManager
@@ -240,6 +241,8 @@ class Version(
     fun getTouchVibrateDuration(): Int? = versionConfig.touchVibrateDuration.takeIf { it >= 80 }
 
     fun getTouchVibrateKind(): VibrationHandler.VibrateKind = versionConfig.touchVibrateKind ?: VibrationHandler.VibrateKind.default
+
+    fun getRuntimeMode(): RuntimeMode = versionConfig.runtimeMode ?: RuntimeMode.JAVA_JVM
 }
 
 /** 通过版本文件夹获取启动器版本标识文件夹 */

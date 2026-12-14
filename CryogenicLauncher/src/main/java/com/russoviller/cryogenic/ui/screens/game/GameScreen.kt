@@ -194,7 +194,7 @@ private class GameViewModel(
     private var fpsMinResyncCountdown = -1
     private var fpsJob: Job? = null
     /** 开始帧率捕获 */
-    fun startFpsCapture() {
+    fun startFpsCapture(fpsProvider: () -> Int = { CallbackBridge.getCurrentFps() }) {
         if (fpsJob?.isActive == true) return
         //新一轮捕获，重置历史记录
         fpsHistory = emptyList()
@@ -210,7 +210,7 @@ private class GameViewModel(
                 }.onFailure {
                     break
                 }
-                recordFps(CallbackBridge.getCurrentFps())
+                recordFps(runCatching { fpsProvider() }.getOrDefault(0))
                 delay(1000L.milliseconds)
             }
         }
@@ -738,7 +738,7 @@ private fun rememberEditorViewModel(
 @Composable
 fun GameScreen(
     version: Version,
-    gameHandler: GameHandler,
+    gameHandler: GameHandler? = null,
     showGameInfo: Boolean,
     gameRendering: Boolean = false,
     onInfoBoxClose: () -> Unit,
@@ -750,6 +750,8 @@ fun GameScreen(
     getAccountName: () -> String?,
     eventViewModel: EventViewModel,
     gamepadViewModel: GamepadViewModel,
+    onForceCloseGame: () -> Unit = { ZLNativeInvoker.jvmExit(0, false) },
+    fpsProvider: () -> Int = { CallbackBridge.getCurrentFps() },
 ) {
     val context = LocalContext.current
     val viewModel = rememberGameViewModel(version) { mode ->
@@ -787,9 +789,7 @@ fun GameScreen(
     ForceCloseOperation(
         operation = viewModel.forceCloseState,
         onChange = { viewModel.forceCloseState = it },
-        onForceClose = {
-            ZLNativeInvoker.jvmExit(0, false)
-        },
+        onForceClose = onForceCloseGame,
         text = stringResource(R.string.game_menu_option_force_close_text)
     )
 
@@ -1054,7 +1054,7 @@ fun GameScreen(
                 //在这里根据设置决定是否启用帧率捕获协程
                 val showFps = AllSettings.showFPS.state
                 DisposableEffect(showFps) {
-                    if (showFps) viewModel.startFpsCapture()
+                    if (showFps) viewModel.startFpsCapture(fpsProvider)
                     onDispose {
                         viewModel.stopFpsCapture()
                     }

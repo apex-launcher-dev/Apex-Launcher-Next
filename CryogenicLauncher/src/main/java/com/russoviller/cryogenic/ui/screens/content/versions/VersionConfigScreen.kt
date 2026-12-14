@@ -89,6 +89,8 @@ import androidx.core.content.getSystemService
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.game.control.ControlManager
+import com.russoviller.cryogenic.game.horizon.HorizonBridge
+import com.russoviller.cryogenic.game.launch.RuntimeMode
 import com.russoviller.cryogenic.game.multirt.RuntimesManager
 import com.russoviller.cryogenic.game.plugin.driver.DriverPluginManager
 import com.russoviller.cryogenic.game.renderer.ConfigurableRenderer
@@ -158,6 +160,7 @@ private class ConfigUiState(config: VersionConfig) {
     var control by mutableStateOf(config.control)
     var java by mutableStateOf(config.javaRuntime)
     var ram by mutableIntStateOf(config.ramAllocation)
+    var runtimeMode by mutableStateOf(config.runtimeMode ?: RuntimeMode.JAVA_JVM)
 }
 
 @Composable
@@ -341,6 +344,7 @@ private fun LoadoutRail(
                 )
             }
         }
+        LoadoutLine(R.drawable.ic_bolt, stringResource(R.string.versions_config_runtime_engine), stringResource(ui.runtimeMode.labelRes), ui.runtimeMode == RuntimeMode.JAVA_JVM)
         LoadoutLine(R.drawable.ic_cryo_brush, stringResource(R.string.versions_config_renderer), options.titleOf(options.renderers, ui.renderer), ui.renderer.isEmpty())
         LoadoutLine(R.drawable.ic_memory, stringResource(R.string.versions_config_vulkan_driver), options.titleOf(options.drivers, ui.driver), ui.driver.isEmpty())
         LoadoutLine(R.drawable.ic_bolt, stringResource(R.string.settings_game_graphics_api_title), options.titleOf(options.graphics, ui.graphicsApi), ui.graphicsApi.isEmpty())
@@ -654,7 +658,44 @@ private fun VersionConfigs(
     }
     var showConfigDialog by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
+    val horizonReady = remember(context) { HorizonBridge.isNativeRuntimeAvailable(context) }
+
     UltraSection(R.drawable.ic_cryo_layers, "CONFIG // VERSION", stringResource(R.string.versions_config_version_settings)) {
+        OptionRow(
+            title = stringResource(R.string.versions_config_runtime_engine),
+            summary = buildString {
+                append(stringResource(R.string.versions_config_runtime_engine_summary))
+                append('\n')
+                append(
+                    stringResource(
+                        if (horizonReady) R.string.runtime_horizon_ready
+                        else R.string.runtime_horizon_missing
+                    )
+                )
+            }
+        ) {
+            UltraSegmented(
+                modifier = Modifier.fillMaxWidth(),
+                options = RuntimeMode.entries,
+                selected = ui.runtimeMode,
+                label = { stringResource(it.labelRes) },
+                onSelect = { mode ->
+                    ui.runtimeMode = mode
+                    if (config.runtimeMode != mode) {
+                        config.runtimeMode = mode
+                        onConfigChanged()
+                    }
+                },
+                dotColor = { mode ->
+                    when (mode) {
+                        RuntimeMode.JAVA_JVM -> CryoGlassColors.Ice
+                        RuntimeMode.HORIZON_RUST -> if (horizonReady) UltraGreen else UltraRed
+                        RuntimeMode.AUTO -> UltraGreen
+                    }
+                }
+            )
+        }
         TriStateRow(
             title = stringResource(R.string.versions_config_isolation_title),
             summary = stringResource(R.string.versions_config_isolation_summary),

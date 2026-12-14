@@ -94,6 +94,10 @@ def check_gate_1_visual_and_compose() -> None:
         JAVA_SRC / "com/russoviller/cryogenic/ui/screens/splash/WelcomeScreen.kt",
         JAVA_SRC / "com/russoviller/cryogenic/ui/screens/splash/UnpackScreen.kt",
         JAVA_SRC / "com/russoviller/cryogenic/game/plugin/driver/DriverPluginManager.kt",
+        JAVA_SRC / "com/russoviller/cryogenic/game/launch/DualRuntimePolicy.kt",
+        JAVA_SRC / "com/russoviller/cryogenic/game/horizon/HorizonBridge.kt",
+        JAVA_SRC / "com/russoviller/cryogenic/ui/activities/HorizonActivity.kt",
+        JAVA_SRC / "com/russoviller/cryogenic/ui/screens/content/versions/VersionConfigScreen.kt",
     ]
     for path in target_kt_files:
         txt = read_text(path)
@@ -231,6 +235,19 @@ def check_gate_4_jni_panvk_and_gpu() -> None:
     ]:
         if "com.movtery.zalithlauncher" in read_text(p):
             err(gate, f"{p.name} contains leftover com.movtery.zalithlauncher reference")
+
+    # Verify Horizon Dual-Runtime JNI symbol parity + zero PolyForm Shield contamination
+    horizon_dir = ROOT / "horizon-runtime"
+    if horizon_dir.is_dir():
+        for src_file in horizon_dir.rglob("*.rs"):
+            if "PolyForm" in read_text(src_file):
+                err(gate, f"{src_file.name} references PolyForm license.")
+        rust_bridge = read_text(horizon_dir / "src/apex_bridge.rs")
+        kt_bridge = read_text(JAVA_SRC / "com/russoviller/cryogenic/game/horizon/HorizonBridge.kt")
+        for sym in re.findall(r"external fun (\w+)\(", kt_bridge):
+            expected_jni = f"Java_com_russoviller_cryogenic_game_horizon_HorizonBridge_{sym}"
+            if expected_jni not in rust_bridge:
+                err(gate, f"HorizonBridge external fun {sym} missing JNI symbol {expected_jni} in apex_bridge.rs")
 
 
 def check_gate_5_licensing_and_update() -> None:

@@ -716,6 +716,14 @@
     <string name="versions_config_renderer_reset_global_message">The launcher will discard the configuration of this version for %s and reset to using the global configuration. This action cannot be undone.</string>
     <string name="versions_config_vulkan_driver">Vulkan Driver</string>
     <string name="versions_config_control">Control Layout</string>
+    <string name="versions_config_runtime_engine">Runtime Engine</string>
+    <string name="versions_config_runtime_engine_summary">Choose between Java JVM (full mods) and native Horizon Rust (filtered Android optimizations + Control Map bridge)</string>
+    <string name="runtime_mode_java">Java JVM</string>
+    <string name="runtime_mode_horizon">Horizon Rust</string>
+    <string name="runtime_mode_auto">Auto</string>
+    <string name="runtime_horizon_ready">Horizon native library ready • Control Map bridge armed</string>
+    <string name="runtime_horizon_missing">Horizon native library (libhorizon_android.so) not installed yet — falls back safely to Java JVM at launch</string>
+    <string name="runtime_horizon_fallback_toast">Horizon Rust unavailable (%s), launching with Java JVM</string>
     <string name="versions_config_java_runtime_summary">Specify the Java environment used by the current version</string>
     <string name="versions_config_auto_join_server_ip_title">Auto-Join Server</string>
     <string name="versions_config_auto_join_server_ip_summary">Enter the server IP here to auto-join after launching the game (e.g., 114.514.114.514:114514)</string>

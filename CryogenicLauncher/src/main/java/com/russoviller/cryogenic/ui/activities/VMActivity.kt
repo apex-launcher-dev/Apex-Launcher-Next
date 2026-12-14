@@ -102,7 +102,14 @@ import com.russoviller.cryogenic.game.account.Account
 import com.russoviller.cryogenic.game.input.AWTCharSender
 import com.russoviller.cryogenic.game.input.CharacterSenderStrategy
 import com.russoviller.cryogenic.game.input.LWJGLCharSender
+import com.russoviller.cryogenic.game.horizon.HorizonBridge
+import com.russoviller.cryogenic.game.launch.DualRuntimePolicy
 import com.russoviller.cryogenic.game.launch.GameLauncher
+import com.russoviller.cryogenic.game.launch.RuntimeFallbackReason
+import com.russoviller.cryogenic.game.launch.RuntimeMode
+import com.russoviller.cryogenic.game.plugin.driver.DriverPluginManager
+import com.russoviller.cryogenic.utils.device.Architecture
+import com.russoviller.cryogenic.utils.device.GpuDetector
 import com.russoviller.cryogenic.game.launch.GameService
 import com.russoviller.cryogenic.game.launch.JvmLaunchInfo
 import com.russoviller.cryogenic.game.launch.JvmLauncher
@@ -1265,6 +1272,45 @@ fun runGame(
     //O jogo roda em outro processo: avisa também o processo do Launcher, que para gradientes,
     //GIFs e animações enquanto o jogo estiver aberto
     com.russoviller.cryogenic.ui.components.CryoTheme.inGame = true
+
+    val requestedMode = version.getRuntimeMode()
+    if (requestedMode != RuntimeMode.JAVA_JVM) {
+        val gpuInfo = GpuDetector.detectGpu()
+        val isArm64 = Architecture.is64BitsDevice && Architecture.getDeviceArchitecture() == Architecture.ARCH_ARM64
+        val modLoaders = version.getVersionInfo()?.loaderInfos?.map { it.loader }.orEmpty()
+        val vulkanSupported = context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL)
+        val resolution = DualRuntimePolicy.resolve(
+            requestedMode = requestedMode,
+            mcVersion = version.getVersionInfo()?.minecraftVersion,
+            modLoaders = modLoaders,
+            isArm64 = isArm64,
+            gpuInfo = gpuInfo,
+            vulkanSupported = vulkanSupported,
+            horizonNativeLibPresent = HorizonBridge.isNativeRuntimeAvailable(context),
+            horizonAssetsPresent = HorizonBridge.findResourcesRoot(context, version.getGameDir()) != null,
+            selectedDriverId = version.getDriver(),
+            androidApiLevel = Build.VERSION.SDK_INT,
+            panvkBuiltInAvailable = DriverPluginManager.hasBuiltInPanvk(context),
+        )
+        com.russoviller.cryogenic.utils.logging.Logger.info(
+            "DualRuntime",
+            "requested=${resolution.requestedMode}, effective=${resolution.effectiveMode}, reason=${resolution.fallbackReason}, driver=${resolution.recommendedVulkanLib}"
+        )
+        if (resolution.isHorizon) {
+            HorizonActivity.launch(context, version, account)
+            return
+        }
+        if (requestedMode == RuntimeMode.HORIZON_RUST && resolution.fallbackReason != RuntimeFallbackReason.NONE) {
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                com.russoviller.cryogenic.utils.CryoToast.makeText(
+                    context,
+                    context.getString(R.string.runtime_horizon_fallback_toast, resolution.fallbackReason.name),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
     val intent = Intent(context, VMActivity::class.java).apply {
         putExtra(INTENT_RUN_GAME, true)
         putExtra(INTENT_GAME_CONFIG, LaunchConfig(version, account))

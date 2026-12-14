@@ -716,6 +716,14 @@
     <string name="versions_config_renderer_reset_global_message">Launcher akan menghapus konfigurasi versi ini untuk %s dan kembali menggunakan konfigurasi global. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="versions_config_vulkan_driver">Driver Vulkan</string>
     <string name="versions_config_control">Layout Kontrol</string>
+    <string name="versions_config_runtime_engine">Mesin Runtime</string>
+    <string name="versions_config_runtime_engine_summary">Pilih antara Java JVM (dukungan penuh mod) dan Horizon Rust native (optimasi Android + jembatan Control Map)</string>
+    <string name="runtime_mode_java">Java JVM</string>
+    <string name="runtime_mode_horizon">Horizon Rust</string>
+    <string name="runtime_mode_auto">Otomatis</string>
+    <string name="runtime_horizon_ready">Library native Horizon siap • Jembatan Control Map aktif</string>
+    <string name="runtime_horizon_missing">Library native Horizon (libhorizon_android.so) belum terpasang — otomatis fallback ke Java JVM saat launch</string>
+    <string name="runtime_horizon_fallback_toast">Horizon Rust tidak tersedia (%s), menjalankan Java JVM</string>
     <string name="versions_config_java_runtime_summary">Tentukan lingkungan Java yang digunakan oleh versi saat ini</string>
     <string name="versions_config_auto_join_server_ip_title">Gabung Otomatis ke Server</string>
     <string name="versions_config_auto_join_server_ip_summary">Masukkan IP server di sini untuk bergabung otomatis setelah meluncurkan game (misalnya, 114.514.114.514:114514)</string>
