@@ -14,6 +14,10 @@ on:
         description: Build full stripped libhorizon_android.so (arm64-v8a) and engine-data.zip artifact
         type: boolean
         default: true
+      horizon_run_id:
+        description: Optional completed run ID to reuse apex-horizon-runtime-arm64-v8a when build_so=false
+        type: string
+        default: ''
 
 concurrency:
   group: horizon-runtime-${{ github.ref }}
@@ -21,6 +25,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   verify-patch-and-rust:
@@ -171,8 +176,8 @@ jobs:
 
   build-dual-runtime-release-apk:
     name: Build All-in-One Dual-Runtime Release APK (arm64-v8a)
-    needs: build-arm64-so
-    if: github.event_name == 'workflow_dispatch' && inputs.build_so == true
+    needs: [verify-patch-and-rust, build-arm64-so]
+    if: always() && !cancelled() && needs.verify-patch-and-rust.result == 'success' && github.event_name == 'workflow_dispatch' && ((inputs.build_so == true && needs.build-arm64-so.result == 'success') || (inputs.build_so == false && inputs.horizon_run_id != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -184,11 +189,21 @@ jobs:
       - name: Checkout Apex-Launcher-Next
         uses: actions/checkout@v4
 
-      - name: Download Horizon arm64 runtime & engine-data.zip
+      - name: Download Horizon arm64 runtime & engine-data.zip (current run)
+        if: inputs.build_so == true
         uses: actions/download-artifact@v4
         with:
           name: apex-horizon-runtime-arm64-v8a
           path: horizon-dist
+
+      - name: Download Horizon arm64 runtime & engine-data.zip (reused run)
+        if: inputs.build_so == false && inputs.horizon_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: apex-horizon-runtime-arm64-v8a
+          path: horizon-dist
+          run-id: ${{ inputs.horizon_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Embed libhorizon_android.so & engine-data.zip into APK tree
         run: |

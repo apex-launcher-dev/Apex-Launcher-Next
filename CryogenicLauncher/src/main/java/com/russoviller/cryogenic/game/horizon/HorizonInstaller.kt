@@ -186,7 +186,7 @@ fun HorizonPrepareDialog(
                     Text(
                         text = msg,
                         style = MaterialTheme.typography.bodySmall,
-                        color = CryoGlassColors.Accent
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 
