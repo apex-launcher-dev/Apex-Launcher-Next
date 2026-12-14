@@ -10,6 +10,7 @@
 [![Release APK CI](https://github.com/apex-launcher-dev/Apex-Launcher-Next/actions/workflows/release_apk.yml/badge.svg)](https://github.com/apex-launcher-dev/Apex-Launcher-Next/actions/workflows/release_apk.yml)
 [![Debug APKs CI](https://github.com/apex-launcher-dev/Apex-Launcher-Next/actions/workflows/debug_apk.yml/badge.svg)](https://github.com/apex-launcher-dev/Apex-Launcher-Next/actions/workflows/debug_apk.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Donate: SociaBuzz](https://img.shields.io/badge/Donate-SociaBuzz-ff4d67)](https://sociabuzz.com/saryu14_hyc/tribe)
 
 </div>
 
@@ -61,6 +62,7 @@ Apex Launcher combines the modern **Cryogenic Launcher** interface base (**Charc
 | Latest Stable | `v3.0.0` (`ApexLauncher-3.0.0-arm64-v8a.apk`) |
 | Latest Pre-Release | `v3.0.1-pre1` (`ApexLauncher-3.0.1-pre1-arm64-v8a.apk` — sets Charcoal Red default UI/UX) |
 | Maintainer | **Apex Team** ([saryu14-hyc](https://github.com/saryu14-hyc)) |
+| Support / Donate (Apex Team) | [**SociaBuzz (`saryu14_hyc`)**](https://sociabuzz.com/saryu14_hyc/tribe) |
 
 1. Download the signed `.apk` from [**Releases**](https://github.com/apex-launcher-dev/Apex-Launcher-Next/releases).
 2. Open the APK on your Android device (allow unknown sources if prompted) and install.

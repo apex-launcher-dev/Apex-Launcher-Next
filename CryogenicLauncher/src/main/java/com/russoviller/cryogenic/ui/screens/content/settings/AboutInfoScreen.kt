@@ -638,6 +638,47 @@ private fun ApexTeamSection(
                     }
                 }
             }
+            val donateUrl = "https://sociabuzz.com/saryu14_hyc/tribe"
+            Surface(
+                color = itemColor(),
+                contentColor = onItemColor(),
+                shape = MaterialTheme.shapes.large,
+                onClick = { openLink(donateUrl) }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape),
+                        painter = painterResource(R.drawable.img_apex_brand),
+                        contentDescription = stringResource(R.string.apex_donate_sociabuzz_title),
+                        contentScale = ContentScale.Crop
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.apex_donate_sociabuzz_title),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            modifier = Modifier.alpha(0.75f),
+                            text = stringResource(R.string.apex_donate_sociabuzz_summary),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    IconButton(onClick = { openLink(donateUrl) }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_link),
+                            contentDescription = stringResource(R.string.generic_open_link)
+                        )
+                    }
+                }
+            }
         }
     }
 }

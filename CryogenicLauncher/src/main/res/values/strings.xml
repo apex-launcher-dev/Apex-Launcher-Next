@@ -3260,4 +3260,6 @@
     <string name="apex_author_cryogenic_role">Creator of Cryogenic Launcher · Upstream UI/UX Base</string>
     <string name="apex_credit_cryogenic">Upstream launcher base, Liquid Glass UI/UX, Theme Studio &amp; wallpaper engine created by RussoViller.</string>
     <string name="apex_credit_panvk">Embedded Mesa PanVK Vulkan 1.4 driver for ARM Mali Bifrost, Valhall &amp; 5th-Gen GPUs.</string>
+    <string name="apex_donate_sociabuzz_title">Support Apex Team (SociaBuzz)</string>
+    <string name="apex_donate_sociabuzz_summary">Donate to Founder saryu14-hyc · sociabuzz.com/saryu14_hyc/tribe</string>
 </resources>
