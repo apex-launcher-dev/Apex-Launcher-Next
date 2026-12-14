@@ -50,7 +50,6 @@ import com.russoviller.cryogenic.game.path.GamePathManager
 import com.russoviller.cryogenic.game.version.installed.VersionConfig
 import com.russoviller.cryogenic.game.version.installed.VersionsManager
 import com.russoviller.cryogenic.ui.components.CryoButton
-import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import com.russoviller.cryogenic.ui.components.MarqueeText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -78,7 +77,7 @@ object HorizonProfileHelper {
             return@withContext existingHorizon.getVersionName()
         }
 
-        val versionDir = File(VersionsManager.getVersionsHome(gameHome), HORIZON_DEFAULT_PROFILE_NAME).apply {
+        val versionDir = File(File(gameHome, "versions"), HORIZON_DEFAULT_PROFILE_NAME).apply {
             mkdirs()
         }
         val jsonFile = File(versionDir, "$HORIZON_DEFAULT_PROFILE_NAME.json")
@@ -150,14 +149,14 @@ fun HorizonPrepareDialog(
                     style = MaterialTheme.typography.bodySmall
                 )
 
-                val yes = stringResource(R.string.generic_yes)
-                val no = stringResource(R.string.generic_no)
+                val yes = stringResource(R.string.horizon_status_ready)
+                val no = stringResource(R.string.horizon_status_missing)
                 Text(
                     text = "• libhorizon_android.so: ${if (nativePresent) yes else no}\n" +
                         "• engine-data.zip: ${if (engineDataPresent) yes else no}\n" +
                         "• Horizon 26.3 Data & Sound: ${if (dataPrepared) yes else no}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (dataPrepared) CryoGlassColors.Accent else MaterialTheme.colorScheme.onSurface
+                    color = if (dataPrepared) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                 )
 
                 progress?.let { p ->
@@ -212,7 +211,7 @@ fun HorizonPrepareDialog(
                             progress = p
                         }
                         result.onSuccess {
-                            val profile = runCatching { HorizonProfileHelper.ensureDefaultHorizonProfile() }.getOrNull()
+                            val profile: String? = runCatching<String> { HorizonProfileHelper.ensureDefaultHorizonProfile() }.getOrNull()
                             refreshTick++
                             statusMessage = context.getString(R.string.horizon_prepare_success, profile ?: HORIZON_VANILLA_VERSION)
                             running = false

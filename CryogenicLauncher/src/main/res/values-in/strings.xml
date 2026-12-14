@@ -724,6 +724,8 @@
     <string name="runtime_horizon_missing">Library native Horizon (libhorizon_android.so) belum tersedia di build/perangkat ini</string>
     <string name="runtime_horizon_needs_data">Binary siap, tetapi data Horizon 26.3 (~500 MiB asset &amp; suara) belum disiapkan — tekan tombol di bawah</string>
     <string name="horizon_setup_dialog_title">Horizon Rust Engine (Minecraft 26.3)</string>
+    <string name="horizon_status_ready">Siap</string>
+    <string name="horizon_status_missing">Belum ada</string>
     <string name="horizon_setup_dialog_desc">Horizon adalah engine native Rust/wgpu terpisah untuk Minecraft 26.3 (BUKAN fallback Java). Menyiapkan Horizon akan mengunduh asset resmi 26.3, suara, tabel worldgen, dan kontrol sentuh langsung dari Mojang. Mod JAR Java (Forge/Fabric/OptiFine) tidak berjalan di Horizon (hanya mod WASM .hmod).</string>
     <string name="horizon_preparing_default">Menyiapkan data Horizon Rust 26.3…</string>
     <string name="horizon_prepare_button">Unduh &amp; Siapkan Data Horizon (26.3)</string>

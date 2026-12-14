@@ -131,7 +131,7 @@ class HorizonActivity :
             val msg = HorizonBridge.runtimeError.value
                 ?: "Failed to load libhorizon_android.so (Horizon Rust native library)."
             Logger.error(TAG, msg)
-            showError(context = this, e = UnsatisfiedLinkError(msg), canRestart = true)
+            showLauncherCrash(context = this, throwable = UnsatisfiedLinkError(msg), canRestart = true)
             finish()
             return
         }
@@ -140,7 +140,7 @@ class HorizonActivity :
         if (resourcesRoot == null || !HorizonBridge.isResourcesPrepared(this)) {
             val msg = "Horizon 26.3 resources are not prepared yet at ${HorizonBridge.getPreparedResourcesDir(this).absolutePath}. Please run Download & Prepare Horizon Data first."
             Logger.error(TAG, msg)
-            showError(context = this, e = IllegalStateException(msg), canRestart = true)
+            showLauncherCrash(context = this, throwable = IllegalStateException(msg), canRestart = true)
             finish()
             return
         }
@@ -270,9 +270,9 @@ class HorizonActivity :
                     LaunchedEffect(runtimeError) {
                         runtimeError?.let { err ->
                             Logger.error(TAG, "Displaying Horizon runtime error in ErrorActivity: $err")
-                            showError(
+                            showLauncherCrash(
                                 context = this@HorizonActivity,
-                                e = IllegalStateException(err),
+                                throwable = IllegalStateException(err),
                                 canRestart = true
                             )
                             finish()

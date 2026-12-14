@@ -1305,9 +1305,9 @@ fun runGame(
             return
         }
         // Strictly refuse silent Java JVM fallback when user selected Horizon Rust.
-        showError(
+        showLauncherCrash(
             context = context,
-            e = IllegalStateException(
+            throwable = IllegalStateException(
                 "Horizon Rust launch aborted (${resolution.blocker.name}). Horizon Rust does not fall back to Java JVM."
             ),
             canRestart = true

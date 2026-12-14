@@ -724,6 +724,8 @@
     <string name="runtime_horizon_missing">Horizon native library (libhorizon_android.so) is missing — build or install the ARM64 binary</string>
     <string name="runtime_horizon_needs_data">Binary ready, but Horizon 26.3 data (~500 MiB assets &amp; sound) is not prepared yet — tap button below</string>
     <string name="horizon_setup_dialog_title">Horizon Rust Engine (Minecraft 26.3)</string>
+    <string name="horizon_status_ready">Ready</string>
+    <string name="horizon_status_missing">Missing</string>
     <string name="horizon_setup_dialog_desc">Horizon is a standalone native Rust/wgpu engine for Minecraft 26.3 (NOT a Java fallback). Preparing Horizon downloads verified 26.3 assets, sound, worldgen tables, and touch controls directly from Mojang. Forge/Fabric Java JAR mods are unsupported (only native .hmod WASM mods).</string>
     <string name="horizon_preparing_default">Preparing Horizon Rust 26.3 data…</string>
     <string name="horizon_prepare_button">Download &amp; Prepare Horizon Data (26.3)</string>
