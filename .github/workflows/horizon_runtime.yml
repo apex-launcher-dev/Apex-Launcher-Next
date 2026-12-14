@@ -116,10 +116,6 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.14'
-
       - name: Install Android NDK 28.2 & Rust Target
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
@@ -146,17 +142,24 @@ jobs:
         run: |
           cd horizon-android
           python3 tools/android_prepare.py --java-home "$JAVA_HOME"
-          python3 tools/android_build.py --abi arm64-v8a --public --profile release \
-            --sdk "$ANDROID_HOME" --java-home "$JAVA_HOME_17_X64" --gradle "$(command -v gradle)" \
+          python3 tools/android_build.py --abi arm64-v8a --public --profile release --rust-only \
+            --sdk "$ANDROID_HOME" --java-home "$JAVA_HOME_17_X64" --gradle "$(command -v gradle || echo gradle)" \
             --ndk-version 28.2.13676358 --build-tools-version 35.0.0
 
       - name: Package Runtime Artifacts
         run: |
           mkdir -p dist/jniLibs/arm64-v8a
-          cp horizon-android/.local/android/gradle-jni/arm64-v8a/libhorizon_android.so dist/jniLibs/arm64-v8a/
-          cp horizon-android/.local/android/gradle-assets/engine-data.zip dist/engine-data.zip
+          RAW_SO="${CARGO_TARGET_DIR}/aarch64-linux-android/release/libhorizon_android.so"
+          STRIP="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+          cp "$RAW_SO" dist/jniLibs/arm64-v8a/libhorizon_android.so
+          "$STRIP" --strip-unneeded dist/jniLibs/arm64-v8a/libhorizon_android.so
+          (
+            cd horizon-android
+            python3 -c 'import sys, shutil; sys.path.insert(0, "tools"); import android_build as ab; shutil.copyfile(ab.engine_data(public=True), "../dist/engine-data.zip")'
+          )
           cp horizon-android/LICENSE dist/LICENSE-horizon-android.txt
           (cd dist && sha256sum jniLibs/arm64-v8a/libhorizon_android.so engine-data.zip > SHA256SUMS.txt)
+          ls -lh dist/jniLibs/arm64-v8a/libhorizon_android.so dist/engine-data.zip
 
       - uses: actions/upload-artifact@v4
         with:
