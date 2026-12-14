@@ -17,7 +17,7 @@
 
 ## About
 
-**Apex Launcher** (`apex-launcher-dev/Apex-Launcher-Next`, package `com.apexlauncher.next`) is maintained by **Apex Team Launcher** (Founder / Developer: [**saryu14-hyc**](https://github.com/saryu14-hyc)). It succeeds the archived legacy repository [`apex-launcher-dev/Apex-Launcher`](https://github.com/apex-launcher-dev/Apex-Launcher).
+**Apex Launcher** (`apex-launcher-dev/Apex-Launcher-Next`, package `com.apexlauncher.next`) is maintained by **Apex Team** (Founder / Developer: [**saryu14-hyc**](https://github.com/saryu14-hyc)). It succeeds the archived legacy repository [`apex-launcher-dev/Apex-Launcher`](https://github.com/apex-launcher-dev/Apex-Launcher).
 
 Apex Launcher combines the modern **Cryogenic Launcher** interface base (**Charcoal Red** default theme, **Liquid Glass**, Theme Studio, Home Cards, HUD systems, and CryoMods) with Apex Launcher's native GPU detection, built-in **ARM Mali PanVK** driver support, and pre-launch component verification.
 
@@ -60,7 +60,7 @@ Apex Launcher combines the modern **Cryogenic Launcher** interface base (**Charc
 | Architecture | `arm64-v8a` |
 | Latest Stable | `v3.0.0` (`ApexLauncher-3.0.0-arm64-v8a.apk`) |
 | Latest Pre-Release | `v3.0.1-pre1` (`ApexLauncher-3.0.1-pre1-arm64-v8a.apk` — sets Charcoal Red default UI/UX) |
-| Maintainer | **Apex Team Launcher** ([saryu14-hyc](https://github.com/saryu14-hyc)) |
+| Maintainer | **Apex Team** ([saryu14-hyc](https://github.com/saryu14-hyc)) |
 
 1. Download the signed `.apk` from [**Releases**](https://github.com/apex-launcher-dev/Apex-Launcher-Next/releases).
 2. Open the APK on your Android device (allow unknown sources if prompted) and install.
