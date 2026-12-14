@@ -1,20 +1,20 @@
-name: Release Final APK
+name: Release Multi-Arch APKs
 
 on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: "Release tag (e.g. v3.0.0)"
+        description: "Release tag (e.g. v3.0.1)"
         required: true
-        default: "v3.0.0"
+        default: "v3.0.1"
         type: string
       release_title:
         description: "Release title"
         required: true
-        default: "Apex Launcher 3.0.0"
+        default: "Apex Launcher 3.0.1"
         type: string
       publish_release:
-        description: "Create & publish GitHub Release with single final arm64-v8a APK"
+        description: "Create & publish GitHub Release with multi-architecture APKs"
         required: true
         default: true
         type: boolean
@@ -28,14 +28,19 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-final-apk-${{ github.ref }}
+  group: release-multiarch-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify_and_build_release:
-    name: Verify, Test & Build Single Final Release APK (arm64-v8a)
+    name: Release ${{ matrix.arch == 'arm64' && 'arm64-v8a' || 'armeabi-v7a' }}${{ matrix.storage == 'is' && ' IS' || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, arm]
+        storage: ['', is]
     env:
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
@@ -47,6 +52,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run standalone self-verification audit
+        if: matrix.arch == 'arm64' && matrix.storage == ''
         run: python3 scripts/apex_audit.py
 
       - name: Set up JDK 21
@@ -72,8 +78,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             PetLib/rust/target
-          key: petlib-rust-${{ runner.os }}-arm64-${{ hashFiles('PetLib/rust/Cargo.lock') }}
-          restore-keys: petlib-rust-${{ runner.os }}-arm64-
+          key: petlib-rust-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('PetLib/rust/Cargo.lock') }}
+          restore-keys: petlib-rust-${{ runner.os }}-${{ matrix.arch }}-
 
       - name: Install cargo-ndk
         run: |
@@ -99,12 +105,14 @@ jobs:
           printf '%s' "$APEX_KEYSTORE_BASE64" | base64 -d > CryogenicLauncher/apex_launcher.jks
 
       - name: Cache Maven Robolectric artifacts
+        if: matrix.arch == 'arm64' && matrix.storage == ''
         uses: actions/cache@v4
         with:
           path: ~/.m2/repository
           key: m2-robolectric-${{ runner.os }}-sdk34
 
       - name: Run Compose UI, GPU, PanVK & Upgrade Unit Tests
+        if: matrix.arch == 'arm64' && matrix.storage == ''
         run: |
           chmod +x gradlew
           ./gradlew :CryogenicLauncher:testDebugUnitTest \
@@ -117,45 +125,73 @@ jobs:
             -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 \
             --stacktrace
 
-      - name: Build Single Final Release APK (arm64-v8a)
+      - name: Build Signed Release APK
         run: |
-          ./gradlew :CryogenicLauncher:assembleRelease -Darch=arm64 --stacktrace
+          chmod +x gradlew
+          ./gradlew :CryogenicLauncher:assembleRelease \
+            -Darch=${{ matrix.arch }} \
+            ${{ matrix.storage == 'is' && '-Dstorage=is' || '' }} \
+            --stacktrace
 
-      - name: Verify Signed APK Signature, Embedded PanVK & Version
+      - name: Verify Signed APK Signature & Embedded Native Libraries
         run: |
           APK=$(find CryogenicLauncher/build/outputs/apk/release -name "*.apk" | head -n 1)
           test -n "$APK" && test -f "$APK"
           echo "Built APK: $APK"
           ls -lh "$APK"
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$APK"
-          unzip -l "$APK" | grep -E "lib/arm64-v8a/libvulkan_panfrost\.so|lib/arm64-v8a/libpojavexec\.so|lib/arm64-v8a/libvulkan_check\.so"
+          if [ "${{ matrix.arch }}" = "arm64" ]; then
+            unzip -l "$APK" | grep -E "lib/arm64-v8a/libvulkan_panfrost\.so|lib/arm64-v8a/libpojavexec\.so|lib/arm64-v8a/libvulkan_check\.so"
+          else
+            unzip -l "$APK" | grep -E "lib/armeabi-v7a/libmobileglues\.so|lib/armeabi-v7a/libpojavexec\.so|lib/armeabi-v7a/libvulkan_check\.so"
+          fi
 
       - name: Upload Release Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ApexLauncher-${{ inputs.tag_name }}-arm64-v8a-Release
+          name: ApexLauncher-${{ inputs.tag_name }}-${{ matrix.arch == 'arm64' && 'arm64-v8a' || 'armeabi-v7a' }}${{ matrix.storage == 'is' && '-IS' || '' }}-Release
           path: CryogenicLauncher/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Single Final GitHub Release
-        if: inputs.publish_release
+  publish_release:
+    name: Publish Multi-Arch GitHub Release
+    needs: verify_and_build_release
+    if: inputs.publish_release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Built APKs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ApexLauncher-${{ inputs.tag_name }}-*-Release
+          path: release_apks
+          merge-multiple: true
+
+      - name: Verify Release Assets & Publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          APK=$(find CryogenicLauncher/build/outputs/apk/release -name "*.apk" | head -n 1)
+          ls -lh release_apks/*.apk
+          COUNT=$(ls -1 release_apks/*.apk | wc -l)
+          test "$COUNT" -eq 4
           TITLE="${{ inputs.release_title }}"
           export TITLE
           python3 - <<'PY'
           import os
           title = os.environ["TITLE"]
           notes = f"""### {title}
-          Clean Cryogenic Launcher UI/UX base (Liquid Glass, Theme Studio, CryoHome, Wallpaper Engine, CryoSidebar, Settings) with **Charcoal Red** (`Apex Crimson`) as the default initial theme and Apex Launcher's GPU detection & PanVK engine:
+          Full multi-architecture release of **Apex Launcher** (`Apex Team` · Founder: `saryu14-hyc`), combining Cryogenic Launcher's UI/UX base (**Charcoal Red** default theme, Liquid Glass, Theme Studio, HUD systems, ChunkBase, CryoMods) with Apex Launcher's GPU detection & built-in ARM Mali **PanVK** engine.
 
-          - **Charcoal Red Default UI/UX**: Neutral dark charcoal surfaces (`#121214` / `#1C1C20`) + Crimson Red accents (`#FF4D67` / `#DB324B`) active out-of-the-box across Splash, Welcome, Unpack, Shell, and Liquid Glass (Cryogenic Ice Blue remains selectable in Theme Studio)
-          - **ARM Mali PanVK Built-in**: Embedded `libvulkan_panfrost.so` (`arm64-v8a`, JimVulkan Mesa 27.0.0 Vulkan 1.4) + automatic Bifrost/Valhall/5th-Gen Mali tuning & `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`
-          - **GPU & Driver Auto-Config**: Adreno Turnip, Mali PanVK + MobileGlues presets, PowerVR/Xclipse safe defaults, and custom PanVK/Turnip ZIP importer + delete support
-          - **Apex Rebrand & Attribution**: Apex Launcher icons, Splash, Welcome, Sidebar, X-Mode, Discord RPC, and update checker pointed to `apex-launcher-dev/Apex-Launcher-Next`
+          ### Included Architectures & Storage Modes
+          - `arm64-v8a.apk` — 64-bit ARM devices (includes embedded `libvulkan_panfrost.so` Mesa 27.0.0 Vulkan 1.4 + Turnip `libvulkan_freedreno.so`)
+          - `armeabi-v7a.apk` — 32-bit ARM devices (`MobileGlues` / `GL4ES` / `ANGLE` / `LTW` renderers; PanVK/Turnip are 64-bit only)
+          - `arm64-v8a-IS.apk` & `armeabi-v7a-IS.apk` — Internal Storage variants (`com.apexlauncher.next.is`, can be installed alongside standard packages)
+
+          ### Highlights
+          - **Charcoal Red Default UI/UX**: Neutral dark charcoal surfaces (`#121214` / `#1C1C20`) + crimson accents (`#FF4D67` / `#DB324B`) active out-of-the-box across Splash, Welcome, Unpack, Shell, and Liquid Glass (Cryogenic Ice Blue remains selectable in Theme Studio)
+          - **ARM Mali PanVK & Multi-GPU Engine**: Embedded PanVK (`arm64-v8a`, `JimVulkan/mali-panvk`), automatic Bifrost/Valhall/5th-Gen Mali tuning, `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`, Adreno Turnip, PowerVR/Xclipse safe defaults, and custom PanVK/Turnip ZIP importer + delete support
+          - **Launch & Account Integrity**: Pre-launch CRC32 + byte-length verification (`ComponentIntegrity`) for `authlib-injector.jar`, `nide8auth.jar`, Caciocavallo, and `MioLibPatcher`
+          - **Support / Donate (Apex Team)**: https://sociabuzz.com/saryu14_hyc/tribe
 
           **Credits & License (GPL-3.0 + RVCLapk1.1)**:
           - **Based on Cryogenic Launcher — created by RussoViller** (https://github.com/RussoViller/Cryogenic-Launcher)
@@ -168,8 +204,8 @@ jobs:
           if [ "${{ inputs.prerelease }}" = "true" ]; then
             PRERELEASE_FLAG="--prerelease"
           fi
-          gh release create "${{ inputs.tag_name }}" "$APK" \
+          gh release create "${{ inputs.tag_name }}" release_apks/*.apk \
             --title "${{ inputs.release_title }}" \
             --notes-file /tmp/release_notes.md \
             $PRERELEASE_FLAG \
-            || gh release upload "${{ inputs.tag_name }}" "$APK" --clobber
+            || gh release upload "${{ inputs.tag_name }}" release_apks/*.apk --clobber

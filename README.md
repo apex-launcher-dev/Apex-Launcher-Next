@@ -57,19 +57,19 @@ Apex Launcher combines the modern **Cryogenic Launcher** interface base (**Charc
 | Item | Details |
 |---|---|
 | Application | Apex Launcher |
-| Package ID | `com.apexlauncher.next` |
-| Architecture | `arm64-v8a` |
-| Latest Stable | `v3.0.0` (`ApexLauncher-3.0.0-arm64-v8a.apk`) |
-| Latest Pre-Release | `v3.0.1-pre1` (`ApexLauncher-3.0.1-pre1-arm64-v8a.apk` — sets Charcoal Red default UI/UX) |
+| Package ID | `com.apexlauncher.next` (normal) · `com.apexlauncher.next.is` (Internal Storage `-IS`) |
+| Architectures | `arm64-v8a` · `armeabi-v7a` (+ `-IS` variants) |
+| Latest Stable | `v3.0.1` (`arm64-v8a`, `armeabi-v7a`, `arm64-v8a-IS`, `armeabi-v7a-IS`) |
+| Previous Release | `v3.0.0` (`arm64-v8a`) · `v3.0.1-pre1` (pre-release) |
 | Maintainer | **Apex Team** ([saryu14-hyc](https://github.com/saryu14-hyc)) |
 | Support / Donate (Apex Team) | [**SociaBuzz (`saryu14_hyc`)**](https://sociabuzz.com/saryu14_hyc/tribe) |
 
-1. Download the signed `.apk` from [**Releases**](https://github.com/apex-launcher-dev/Apex-Launcher-Next/releases).
+1. Download the signed `.apk` matching your device from [**Releases**](https://github.com/apex-launcher-dev/Apex-Launcher-Next/releases) (`arm64-v8a` is recommended for 64-bit Android devices; `-IS` stores game files in internal storage and installs alongside the standard build).
 2. Open the APK on your Android device (allow unknown sources if prompted) and install.
 3. Only install APKs from trusted sources.
 
 > [!NOTE]
-> Android 32-bit (`armeabi-v7a`) and Internal Storage (`-IS`) debug artifacts are also built by [`debug_apk.yml`](.github/workflows/debug_apk.yml); note that built-in PanVK is supported on `arm64-v8a` devices with Bifrost/Valhall/5th-Gen Mali GPUs on Android 12+.
+> Both `arm64-v8a` and `armeabi-v7a` (32-bit ARM), along with their `-IS` Internal Storage variants, are built and released; built-in PanVK (`libvulkan_panfrost.so`) is supported on `arm64-v8a` devices with Bifrost/Valhall/5th-Gen Mali GPUs on Android 12+.
 
 ---
 
