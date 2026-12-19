@@ -7,6 +7,7 @@
 ### Charcoal Red Liquid Glass UI/UX + ARM Mali PanVK & Multi-GPU *Minecraft: Java Edition* Launcher for Android
 
 [![Release](https://img.shields.io/github/v/release/apex-launcher-dev/Apex-Launcher-Next?include_prereleases&label=Release&color=db324b)](https://github.com/apex-launcher-dev/Apex-Launcher-Next/releases)
+[![Status: Hiatus](https://img.shields.io/badge/Status-Hiatus-f59e0b.svg)](#about)
 [![Release APK CI](https://github.com/apex-launcher-dev/Apex-Launcher-Next/actions/workflows/release_apk.yml/badge.svg)](https://github.com/apex-launcher-dev/Apex-Launcher-Next/actions/workflows/release_apk.yml)
 [![Debug APKs CI](https://github.com/apex-launcher-dev/Apex-Launcher-Next/actions/workflows/debug_apk.yml/badge.svg)](https://github.com/apex-launcher-dev/Apex-Launcher-Next/actions/workflows/debug_apk.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -15,6 +16,11 @@
 </div>
 
 ---
+
+> [!WARNING]
+> **Project Status: On Hiatus**
+>
+> Development of Apex Launcher is temporarily on hiatus due to internal issues. Updates and releases will be very slow for the time being. Thank you for your patience and support.
 
 ## About
 
