@@ -32,6 +32,9 @@ private const val TAG = "PathManager"
 class PathManager {
     companion object {
         lateinit var DIR_FILES_PRIVATE: File
+        /** Multiplayer Terracotta (dados nativos) */
+        lateinit var DIR_TERRACOTTA: File
+        lateinit var FILE_TERRACOTTA_LOG: File
         lateinit var DIR_FILES_EXTERNAL: File
         lateinit var DIR_CACHE: File
         lateinit var DIR_NATIVE_LIB: String
@@ -130,6 +133,8 @@ class PathManager {
             FILE_SETTINGS = File(DIR_FILES_PRIVATE, "settings.json")
             FILE_MINECRAFT_VERSIONS = File(DIR_GAME, "minecraft_versions.json")
             FILE_LAUNCHER_BACKGROUND = File(DIR_BACKGROUND, "background01.file")
+            DIR_TERRACOTTA = File(DIR_FILES_PRIVATE, "net.burningtnt.terracotta")
+            FILE_TERRACOTTA_LOG = File(DIR_FILES_EXTERNAL, "terracotta.log")
             FILE_SPONSORS_CACHE = File(DIR_CACHE, "monthly_sponsors.json")
 
             createDirs()

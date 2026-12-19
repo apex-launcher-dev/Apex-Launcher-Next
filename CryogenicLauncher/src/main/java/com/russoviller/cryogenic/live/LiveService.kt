@@ -699,6 +699,7 @@ class LiveService : Service(), ConnectChecker {
                 saveConfig { it.copy(chatOpacity = value.coerceIn(10, 100)) }
             }
         }).also { floating = it }
+        window.setTheme(LiveConfig.menuTheme(config.menuTheme))
         if (!window.showing && window.canShow()) {
             window.setAvatar(avatarBitmap)
             window.show(config.chatOpacity)

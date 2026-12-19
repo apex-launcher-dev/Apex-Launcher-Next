@@ -27,7 +27,17 @@ import com.russoviller.cryogenic.ui.components.CryoTab
 import com.russoviller.cryogenic.ui.components.CryoTabStrip
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
-import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverCard
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverRowCard
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverPlatformSwitch
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverSectionTitle
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverSortSelector
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.SearchFilter
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.PageController
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.AssetsPage
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.discoverGlass
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.Alignment
 import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverCommandBar
 import org.junit.Rule
 import org.junit.Test
@@ -39,7 +49,7 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], application = Application::class, qualifiers = "w860dp-h400dp-land-xhdpi", shadows = [ShadowMMKV::class], instrumentedPackages = ["com.tencent.mmkv"])
+@Config(sdk = [34], application = Application::class, qualifiers = "w900dp-h520dp-land-xhdpi", shadows = [ShadowMMKV::class], instrumentedPackages = ["com.tencent.mmkv"])
 class R181DiscoverPreview {
     @get:Rule
     val rule = createComposeRule()
@@ -55,18 +65,52 @@ class R181DiscoverPreview {
                     val names = listOf("Minecraft", "Otimização", "Mods", "Shaders", "ModPack", "Texturas", "Mundos")
                     val icons = listOf(R.drawable.ic_sports_esports_outlined, R.drawable.ic_bolt, R.drawable.ic_extension_outlined, R.drawable.ic_lightbulb, R.drawable.ic_package_2_outlined, R.drawable.ic_format_paint_outlined, R.drawable.ic_public)
                     CryoTabStrip(tabs = names.mapIndexed { i, n -> CryoTab({ Icon(painterResource(icons[i]), null) }, n, i == 2, {}) })
-                    Column(Modifier.weight(1f).padding(start = 12.dp, top = 4.dp, end = 12.dp)) {
-                        DiscoverCommandBar(
-                            modifier = Modifier.fillMaxWidth(),
-                            searchName = "", onSearchNameChange = {}, onSearch = {},
-                            enablePlatform = true, platform = Platform.MODRINTH, onPlatformChange = {},
-                            sortField = PlatformSortField.entries.first(), onSortFieldChange = {},
-                            activeFilters = 2, filtersOpen = false, onToggleFilters = {}
-                        )
-                        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            DiscoverCard(Modifier.weight(1f), Platform.MODRINTH, "Fabric API", "Lightweight and modular API providing common hooks and intercompatibility measures utilized by mods using the Fabric toolchain.", null, "modmuss50", 295_000_000, null, null, false, true, {}, {}, bannerUrl = null)
-                            DiscoverCard(Modifier.weight(1f), Platform.MODRINTH, "Sodium", "A high-performance rendering engine replacement for Minecraft, which greatly improves frame rates.", null, "jellysquid3", 259_000_000, null, null, true, false, {}, {})
-                            DiscoverCard(Modifier.weight(1f), Platform.CURSEFORGE, "Iris Shaders", "A modern shader pack loader for Minecraft intended to be compatible with existing OptiFine shader packs.", null, "coderbot", 120_000_000, null, null, false, false, {}, {})
+                    Row(Modifier.weight(1f).padding(start = 12.dp, top = 4.dp, end = 12.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            DiscoverCommandBar(
+                                modifier = Modifier.fillMaxWidth(),
+                                searchName = "", onSearchNameChange = {}, onSearch = {},
+                                activeFilters = 2, filtersOpen = true, onToggleFilters = {}
+                            )
+                            Column(Modifier.fillMaxWidth().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                DiscoverRowCard(Modifier, Platform.MODRINTH, "Fabric API", "Lightweight and modular API providing common hooks and intercompatibility measures utilized by mods using the Fabric toolchain.", null, "modmuss50", 295_000_000, null, null, false, true, {}, {}, bannerUrl = null)
+                                DiscoverRowCard(Modifier, Platform.CURSEFORGE, "Sodium", "A high-performance rendering engine replacement for Minecraft, which greatly improves frame rates.", null, "jellysquid3", 259_000_000, null, null, true, false, {}, {})
+                            }
+                            Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                                PageController(
+                                    page = AssetsPage(pageNumber = 4, pageIndex = 60, totalPage = 37, isLastPage = false, data = emptyList()),
+                                    onPreviousPage = {}, onNextPage = {}, onNavigatePage = {}
+                                )
+                            }
+                        }
+                        Column(Modifier.padding(start = 12.dp).width(290.dp).fillMaxHeight().discoverGlass(26.dp, strong = true)) {
+                            SearchFilter(
+                                modifier = Modifier.fillMaxWidth().weight(1f),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+                                enablePlatform = false,
+                                searchPlatform = Platform.MODRINTH,
+                                searchName = "", onSearch = {},
+                                searchedMcMods = emptyList(), searchedVersions = emptyList(),
+                                gameVersion = "",
+                                sortField = PlatformSortField.entries.first(),
+                                allCategories = emptyList(), categories = emptyList(),
+                                enableModLoader = false,
+                                showName = false, showSort = false,
+                                header = {
+                                    item {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            DiscoverSectionTitle(text = "Platform")
+                                            DiscoverPlatformSwitch(modifier = Modifier.fillMaxWidth(), platform = Platform.MODRINTH, onPlatformChange = {})
+                                        }
+                                    }
+                                    item {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            DiscoverSectionTitle(text = "Sort by")
+                                            DiscoverSortSelector(modifier = Modifier.fillMaxWidth(), sortField = PlatformSortField.entries.first(), onSortFieldChange = {})
+                                        }
+                                    }
+                                }
+                            )
                         }
                     }
                 }

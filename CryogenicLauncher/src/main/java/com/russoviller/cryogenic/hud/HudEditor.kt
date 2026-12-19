@@ -51,6 +51,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -74,15 +75,30 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.russoviller.cryogenic.R
 import com.russoviller.cryogenic.ui.components.CryoTheme
+import com.russoviller.cryogenic.ui.components.CryoGlassColors
+import com.russoviller.cryogenic.ui.components.CryoSectionHeader
+import com.russoviller.cryogenic.ui.components.CryoSegmentedTabs
+import com.russoviller.cryogenic.ui.components.CryoSlider
+import com.russoviller.cryogenic.ui.components.CryoToggleTile
+import com.russoviller.cryogenic.ui.components.CryoWallpaper
+import com.russoviller.cryogenic.ui.components.OwnOutlinedTextField
+import com.russoviller.cryogenic.ui.components.cryoBackground
+import com.russoviller.cryogenic.ui.components.cryoGlass
+import com.russoviller.cryogenic.ui.components.cryoGradient
+import com.russoviller.cryogenic.ui.components.cryoTile
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 // cores do tema escolhido no launcher
-private val Ice: Color get() = CryoTheme.spec.ice
-private val Frost: Color get() = CryoTheme.spec.frost
-private val PanelBg: Color get() = CryoTheme.spec.deep.copy(alpha = 0.94f)
-private val Line: Color get() = CryoTheme.spec.ice.copy(alpha = 0.33f)
-private val OnIce: Color get() = CryoTheme.spec.deep
+private val Ice: Color get() = CryoGlassColors.Ice
+private val Frost: Color get() = CryoGlassColors.Frost
+private val PanelBg: Color get() = CryoGlassColors.Deep.copy(alpha = 0.94f)
+private val Line: Color get() = CryoGlassColors.Ice.copy(alpha = 0.33f)
+private val OnIce: Color get() = CryoGlassColors.Deep
+/** Cantos iguais em tudo (padrão do launcher). */
+private val BarShape = RoundedCornerShape(26.dp)
+private val PanelShape = RoundedCornerShape(26.dp)
+private val DialogShape = RoundedCornerShape(28.dp)
 
 private sealed interface HudSel {
     data class Btn(val id: String) : HudSel
@@ -189,11 +205,13 @@ fun HudEditor(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .then(
-                if (inGame) Modifier.background(Color(0x55000000))
-                else Modifier.background(Brush.verticalGradient(listOf(CryoTheme.spec.navy, CryoTheme.spec.deep)))
-            )
+            .then(if (inGame) Modifier.background(Color(0x55000000)) else Modifier)
     ) {
+        //fora do jogo: o mesmo fundo do launcher (gravado para o Liquid Glass refratar) com um véu escuro
+        if (!inGame) {
+            EditorBackdrop()
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))
+        }
         val density = LocalDensity.current.density
         val geo = remember(constraints.maxWidth, constraints.maxHeight, density) {
             HudGeometry(constraints.maxWidth, constraints.maxHeight, density)
@@ -227,10 +245,8 @@ fun HudEditor(
             if (barHidden) {
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
-                        .clip(CircleShape)
-                        .background(PanelBg)
-                        .border(1.5.dp, Ice, CircleShape)
+                        .size(50.dp)
+                        .cryoGlass(shape = CircleShape, cornerRadius = 25.dp, glow = true)
                         .then(dragModifier)
                         .clickable { barHidden = false },
                     contentAlignment = Alignment.Center
@@ -240,13 +256,11 @@ fun HudEditor(
             } else {
                 Column(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(PanelBg)
-                        .border(1.dp, Line, RoundedCornerShape(16.dp))
-                        .padding(horizontal = 4.dp, vertical = 3.dp),
-                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                        .cryoGlass(shape = BarShape, cornerRadius = 26.dp, glow = false)
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         ToolButton(painterResource(R.drawable.ic_add), stringResource(R.string.hude_add_button)) {
                             val id = newHudId()
                             state.edit { l ->
@@ -306,13 +320,17 @@ fun HudEditor(
                         }
                         ToolButton(painterResource(R.drawable.ic_undo), stringResource(R.string.hude_undo), enabled = state.canUndo) { state.undo() }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         ToolText("#", stringResource(R.string.hude_grid), active = state.grid) { state.grid = !state.grid }
                         ToolButton(painterResource(R.drawable.ic_info_outlined), stringResource(R.string.hude_info), active = state.panel == HudPanel.INFO) {
                             state.panel = if (state.panel == HudPanel.INFO) HudPanel.NONE else HudPanel.INFO
                         }
                         ToolButton(painterResource(R.drawable.ic_cryo_swap), stringResource(R.string.hude_panel_side)) { state.panelLeft = !state.panelLeft }
-                        ToolButton(painterResource(R.drawable.ic_save_filled), stringResource(R.string.generic_save), active = state.dirty) { save() }
+                        ToolButton(
+                            painterResource(if (savedToast) R.drawable.ic_check else R.drawable.ic_save_filled),
+                            stringResource(if (savedToast) R.string.generic_saved else R.string.generic_save),
+                            active = state.dirty || savedToast
+                        ) { save() }
                         ToolButton(painterResource(R.drawable.ic_close), stringResource(R.string.generic_close)) {
                             if (state.dirty) askExit = true else onExit()
                         }
@@ -323,15 +341,17 @@ fun HudEditor(
                         // alça para arrastar a barra
                         Column(
                             modifier = Modifier
-                                .width(62.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Ice.copy(alpha = 0.10f))
+                                .width(70.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(Ice.copy(alpha = 0.12f))
+                                .border(1.dp, Ice.copy(alpha = 0.30f), RoundedCornerShape(18.dp))
                                 .then(dragModifier)
-                                .padding(vertical = 3.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                                .padding(vertical = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            Icon(painterResource(R.drawable.ic_drag_handle), stringResource(R.string.hude_move_bar), modifier = Modifier.size(18.dp), tint = Ice)
-                            Text(stringResource(R.string.hude_move_bar), fontSize = 9.sp, color = Frost, maxLines = 1)
+                            Icon(painterResource(R.drawable.ic_drag_handle), stringResource(R.string.hude_move_bar), modifier = Modifier.size(20.dp), tint = Ice)
+                            Text(stringResource(R.string.hude_move_bar), fontSize = 10.sp, color = Frost, maxLines = 1, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -342,8 +362,8 @@ fun HudEditor(
         Text(
             text = scheme.title + " · " + state.layout.name + if (state.dirty) " •" else "",
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp)
-                .clip(RoundedCornerShape(10.dp)).background(PanelBg).padding(horizontal = 10.dp, vertical = 3.dp),
-            color = Frost, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                .cryoGlass(shape = CircleShape, cornerRadius = 16.dp, glow = false).padding(horizontal = 14.dp, vertical = 5.dp),
+            color = Frost, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
         )
 
         if (state.panel != HudPanel.NONE && !barHidden) {
@@ -351,22 +371,41 @@ fun HudEditor(
                 modifier = Modifier
                     .align(if (state.panelLeft) Alignment.CenterStart else Alignment.CenterEnd)
                     .padding(8.dp)
-                    .width(330.dp)
+                    .width(340.dp)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(PanelBg)
-                    .border(1.dp, Line, RoundedCornerShape(18.dp))
+                    .cryoGlass(shape = PanelShape, cornerRadius = 26.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 val openPicker: (Boolean, (HudAction) -> Unit) -> Unit = { keysOnly, cb -> pickerKeysOnly = keysOnly; picker = cb }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.weight(1f))
-                    Icon(
-                        painterResource(R.drawable.ic_close), stringResource(R.string.generic_close), tint = Frost,
-                        modifier = Modifier.size(28.dp).clip(CircleShape).clickable { state.panel = HudPanel.NONE }.padding(5.dp)
+                    Text(
+                        text = when (state.panel) {
+                            HudPanel.PROPS -> stringResource(R.string.hude_properties)
+                            HudPanel.LAYERS -> stringResource(if (fcl) R.string.hude_groups else R.string.hude_layers)
+                            HudPanel.BEDROCK -> stringResource(R.string.hude_bedrock)
+                            HudPanel.INFO -> stringResource(R.string.hude_info)
+                            HudPanel.NONE -> ""
+                        },
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Ice.copy(alpha = 0.12f))
+                            .border(1.dp, Ice.copy(alpha = 0.35f), CircleShape)
+                            .clickable { state.panel = HudPanel.NONE },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.generic_close), tint = Color.White, modifier = Modifier.size(18.dp))
+                    }
                 }
                 when (state.panel) {
                     HudPanel.PROPS -> {
@@ -404,31 +443,25 @@ fun HudEditor(
     if (askExit) {
         Dialog(onDismissRequest = { askExit = false }) {
             Column(
-                Modifier.clip(RoundedCornerShape(20.dp)).background(PanelBg).border(1.dp, Line, RoundedCornerShape(20.dp)).padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.widthIn(max = 420.dp).cryoGlass(shape = DialogShape, cornerRadius = 28.dp, window = true).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(stringResource(R.string.hude_unsaved_title), color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp)
                 Text(stringResource(R.string.hude_unsaved_text), color = Frost, fontSize = 13.sp)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { askExit = false }) { Text(stringResource(R.string.generic_cancel), color = Frost) }
-                    TextButton(onClick = { askExit = false; onExit() }) { Text(stringResource(R.string.hude_discard), color = Color(0xFFFF8A80)) }
-                    TextButton(onClick = { askExit = false; if (save()) onExit() }) { Text(stringResource(R.string.generic_save), color = Ice) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.russoviller.cryogenic.ui.components.CryoTonalButton(modifier = Modifier.weight(1f), onClick = { askExit = false }) { Text(stringResource(R.string.generic_cancel)) }
+                    com.russoviller.cryogenic.ui.components.CryoTonalButton(modifier = Modifier.weight(1f), onClick = { askExit = false; onExit() }) { Text(stringResource(R.string.hude_discard), color = Color(0xFFFF8A80)) }
+                    com.russoviller.cryogenic.ui.components.CryoButton(modifier = Modifier.weight(1f), onClick = { askExit = false; if (save()) onExit() }) { Text(stringResource(R.string.generic_save)) }
                 }
             }
         }
     }
 
     if (savedToast) {
+        //sem pop-up: o botão Salvar mostra ✓ "Salvo" por um instante
         androidx.compose.runtime.LaunchedEffect(Unit) {
-            kotlinx.coroutines.delay(1400)
+            kotlinx.coroutines.delay(1600)
             savedToast = false
-        }
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            Text(
-                stringResource(R.string.generic_saved),
-                modifier = Modifier.padding(bottom = 34.dp).clip(RoundedCornerShape(12.dp)).background(Ice).padding(horizontal = 14.dp, vertical = 6.dp),
-                color = OnIce, fontWeight = FontWeight.Bold, fontSize = 13.sp
-            )
         }
     }
 }
@@ -571,108 +604,110 @@ private fun ToolButton(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (active) Ice.copy(alpha = 0.22f) else Color.Transparent)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 7.dp, vertical = 3.dp)
-            .widthIn(min = 42.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(painter, contentDescription = label, modifier = Modifier.size(18.dp), tint = if (enabled) Ice else Ice.copy(alpha = 0.3f))
-        Text(label, fontSize = 9.sp, color = if (enabled) Frost else Frost.copy(alpha = 0.3f), maxLines = 1)
+    ToolCell(label, active, enabled, onClick) {
+        Icon(painter, contentDescription = label, modifier = Modifier.size(19.dp), tint = if (active) OnIce else Ice)
     }
 }
 
 @Composable
 private fun ToolText(glyph: String, label: String, active: Boolean = false, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (active) Ice.copy(alpha = 0.22f) else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 7.dp, vertical = 3.dp)
-            .widthIn(min = 42.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(glyph, fontSize = 15.sp, color = Ice, fontWeight = FontWeight.Black, modifier = Modifier.height(18.dp))
-        Text(label, fontSize = 9.sp, color = Frost, maxLines = 1)
+    ToolCell(label, active, true, onClick) {
+        Text(glyph, fontSize = 16.sp, color = if (active) OnIce else Ice, fontWeight = FontWeight.Black)
     }
 }
 
-// ---------------------------------------------------------------------- componentes do painel
+/** Botão da barra no estilo do launcher: bolinha de vidro com o ícone e o nome embaixo. */
+@Composable
+private fun ToolCell(label: String, active: Boolean, enabled: Boolean, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 5.dp, vertical = 3.dp)
+            .widthIn(min = 54.dp)
+            .then(if (enabled) Modifier else Modifier.alpha(0.35f)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .then(
+                    if (active) Modifier.cryoBackground(cryoGradient())
+                    else Modifier.background(Ice.copy(alpha = 0.12f)).border(1.dp, Ice.copy(alpha = 0.28f), CircleShape)
+                ),
+            contentAlignment = Alignment.Center
+        ) { icon() }
+        Text(label, fontSize = 10.sp, color = Color.White, fontWeight = if (active) FontWeight.Black else FontWeight.Bold, maxLines = 1)
+    }
+}
+
+// ---------------------------------------------------------------------- componentes do painel (visual do launcher)
 
 @Composable
 private fun Section(title: String) {
-    Text(
-        title.uppercase(), color = Ice, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp,
-        modifier = Modifier.padding(top = 6.dp)
-    )
+    CryoSectionHeader(text = title, modifier = Modifier.padding(top = 6.dp))
 }
 
 @Composable
 private fun TextRow(label: String, value: String, singleLine: Boolean = true, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value, onValueChange = onChange, label = { Text(label, fontSize = 11.sp) },
+    OwnOutlinedTextField(
+        value = value, onValueChange = onChange, label = { Text(label, fontSize = 12.sp) },
         singleLine = singleLine, modifier = Modifier.fillMaxWidth(),
-        textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White)
+        shape = RoundedCornerShape(18.dp),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White, fontWeight = FontWeight.Bold)
     )
 }
 
 @Composable
 private fun SliderRow(label: String, value: Float, range: ClosedFloatingPointRange<Float>, format: (Float) -> String, onChange: (Float) -> Unit) {
-    Column {
+    Column(
+        Modifier.fillMaxWidth().cryoTile().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = Frost, fontSize = 12.sp, modifier = Modifier.weight(1f))
-            Text(format(value), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        }
-        Slider(
-            value = value.coerceIn(range), onValueChange = onChange, valueRange = range, modifier = Modifier.height(30.dp),
-            colors = androidx.compose.material3.SliderDefaults.colors(
-                thumbColor = Ice, activeTrackColor = Ice, inactiveTrackColor = Ice.copy(alpha = 0.2f),
-                activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent
+            Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(
+                format(value), color = OnIce, fontSize = 11.sp, fontWeight = FontWeight.Black,
+                modifier = Modifier.clip(CircleShape).cryoBackground(cryoGradient()).padding(horizontal = 9.dp, vertical = 2.dp)
             )
-        )
+        }
+        CryoSlider(value = value.coerceIn(range), onValueChange = onChange, valueRange = range, compact = true, modifier = Modifier.fillMaxWidth())
     }
 }
 
 @Composable
 private fun SwitchRow(label: String, value: Boolean, hint: String? = null, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onChange(!value) }.padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(label, color = Color.White, fontSize = 13.sp)
-            if (hint != null) Text(hint, color = Frost.copy(alpha = 0.6f), fontSize = 10.sp)
-        }
-        Switch(
-            checked = value, onCheckedChange = onChange,
-            colors = androidx.compose.material3.SwitchDefaults.colors(
-                checkedThumbColor = OnIce, checkedTrackColor = Ice,
-                uncheckedThumbColor = Frost.copy(alpha = 0.7f), uncheckedTrackColor = Color(0x22FFFFFF), uncheckedBorderColor = Line
-            )
-        )
-    }
+    CryoToggleTile(iconRes = null, title = label, checked = value, onCheckedChange = onChange, subtitle = hint, modifier = Modifier.fillMaxWidth())
 }
 
 @Composable
 private fun <T> ChoiceRow(label: String?, options: List<Pair<T, String>>, value: T, onChange: (T) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (label != null) Text(label, color = Frost, fontSize = 12.sp)
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x22FFFFFF)).padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            options.forEach { (v, text) ->
-                val sel = v == value
-                Text(
-                    text, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = if (sel) OnIce else Frost, fontSize = 11.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (sel) Ice else Color.Transparent)
-                        .clickable { onChange(v) }.padding(vertical = 6.dp, horizontal = 2.dp)
-                )
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (label != null) Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        if (options.size <= 3) {
+            CryoSegmentedTabs(
+                titles = options.map { it.second },
+                selected = options.indexOfFirst { it.first == value }.coerceAtLeast(0),
+                onSelect = { i -> onChange(options[i].first) }
+            )
+        } else {
+            //muitas opções (camadas): pílulas que rolam para o lado
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                options.forEach { (v, text) ->
+                    val sel = v == value
+                    Text(
+                        text, maxLines = 1,
+                        color = if (sel) OnIce else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clip(CircleShape)
+                            .then(if (sel) Modifier.cryoBackground(cryoGradient()) else Modifier.background(Ice.copy(alpha = 0.10f)).border(1.dp, Ice.copy(alpha = 0.3f), CircleShape))
+                            .clickable { onChange(v) }.padding(horizontal = 14.dp, vertical = 9.dp)
+                    )
+                }
             }
         }
     }
@@ -685,7 +720,7 @@ private fun actionLabel(a: HudAction, layers: List<HudLayer>, fcl: Boolean): Str
     is HudAction.Scroll -> (if (a.up) "⇞ " else "⇟ ") + stringResource(R.string.hude_act_scroll) + if (a.repeat) " ∞" else ""
     HudAction.Keyboard -> "⌨ " + stringResource(R.string.hude_act_keyboard)
     HudAction.Menu -> "☰ " + stringResource(R.string.hude_act_menu)
-    HudAction.MouseMode -> "🖱 " + stringResource(if (fcl) R.string.hude_act_mouse_mode else R.string.hude_act_virtual_mouse)
+    HudAction.MouseMode -> "🖱 " + stringResource(if (fcl) R.string.hude_act_mouse_mode else R.string.hude_act_special_mouse)
     HudAction.HideHud -> "◌ " + stringResource(R.string.hude_act_hide_hud)
     is HudAction.Text -> "“" + a.text.take(14) + "”"
     is HudAction.Layer -> (when (a.mode) { 1 -> "＋"; 2 -> "－"; else -> "⇄" }) + " " + a.ids.joinToString { id -> layers.firstOrNull { it.id == id }?.name ?: id }
@@ -703,27 +738,27 @@ private fun ActionsRow(
     onChange: (List<HudAction>) -> Unit
 ) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x14FFFFFF)).padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        Modifier.fillMaxWidth().cryoTile().padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(label, color = Frost, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             acts.forEachIndexed { i, a ->
                 Row(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(Ice.copy(alpha = 0.18f))
+                    Modifier.clip(CircleShape).background(Ice.copy(alpha = 0.16f)).border(1.dp, Ice.copy(alpha = 0.35f), CircleShape)
                         .clickable { onChange(acts.filterIndexed { j, _ -> j != i }) }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(actionLabel(a, layers, fcl), color = Color.White, fontSize = 12.sp)
+                    Text(actionLabel(a, layers, fcl), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text("  ✕", color = Frost.copy(alpha = 0.6f), fontSize = 10.sp)
                 }
             }
             Text(
                 "＋", color = OnIce, fontWeight = FontWeight.Black, fontSize = 13.sp,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Ice)
+                modifier = Modifier.clip(CircleShape).cryoBackground(cryoGradient())
                     .clickable { openPicker(keysOnly) { a -> if (a !in acts) onChange(acts + a) } }
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .padding(horizontal = 14.dp, vertical = 5.dp)
             )
         }
     }
@@ -738,16 +773,16 @@ private val palette = listOf(
 private fun ColorRow(label: String, value: Int, onChange: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { open = true }.padding(vertical = 3.dp),
+        Modifier.fillMaxWidth().cryoTile().clickable { open = true }.padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text(String.format("#%08X", value), color = Frost.copy(alpha = 0.6f), fontSize = 10.sp)
         Spacer(Modifier.width(8.dp))
         Box(
-            Modifier.size(26.dp).clip(RoundedCornerShape(7.dp))
+            Modifier.size(28.dp).clip(CircleShape)
                 .background(Brush.linearGradient(listOf(Color(0xFF666666), Color(0xFFBBBBBB))))
-                .background(Color(value)).border(1.dp, Line, RoundedCornerShape(7.dp))
+                .background(Color(value)).border(1.5.dp, Color.White.copy(alpha = 0.6f), CircleShape)
         )
     }
     if (open) ColorDialog(value, onDismiss = { open = false }) { onChange(it); open = false }
@@ -762,10 +797,10 @@ private fun ColorDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Un
     fun current() = ((alpha * 255).roundToInt().coerceIn(0, 255) shl 24) or (rgb and 0xFFFFFF)
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.widthIn(max = 360.dp).clip(RoundedCornerShape(20.dp)).background(PanelBg).border(1.dp, Line, RoundedCornerShape(20.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            Modifier.widthIn(max = 380.dp).cryoGlass(shape = DialogShape, cornerRadius = 28.dp, window = true).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(10.dp))
+            Box(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp))
                 .background(Brush.horizontalGradient(listOf(Color(0xFF555555), Color(0xFFAAAAAA)))).background(Color(current())))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 palette.forEach { c ->
@@ -777,8 +812,8 @@ private fun ColorDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Un
             SliderRow(stringResource(R.string.hude_opacity), alpha, 0f..1f, { "${(it * 100).roundToInt()}%" }) {
                 alpha = it; hex = String.format("%08X", current())
             }
-            OutlinedTextField(
-                value = hex, singleLine = true, label = { Text("ARGB") },
+            OwnOutlinedTextField(
+                value = hex, singleLine = true, label = { Text("ARGB") }, shape = RoundedCornerShape(18.dp),
                 onValueChange = { t ->
                     hex = t.uppercase().filter { it.isDigit() || it in 'A'..'F' }.take(8)
                     hex.toLongOrNull(16)?.let { v ->
@@ -788,9 +823,9 @@ private fun ColorDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Un
                 },
                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White)
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.generic_cancel), color = Frost) }
-                TextButton(onClick = { onPick(current()) }) { Text(stringResource(R.string.generic_confirm), color = Ice) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.russoviller.cryogenic.ui.components.CryoTonalButton(modifier = Modifier.weight(1f), onClick = onDismiss) { Text(stringResource(R.string.generic_cancel)) }
+                com.russoviller.cryogenic.ui.components.CryoButton(modifier = Modifier.weight(1f), onClick = { onPick(current()) }) { Text(stringResource(R.string.generic_confirm)) }
             }
         }
     }
@@ -1064,17 +1099,14 @@ private fun ColumnScope.StickProps(
 @Composable
 private fun ColumnScope.LayersPanel(state: HudEditorState, fcl: Boolean) {
     var renaming by remember { mutableStateOf<HudLayer?>(null) }
-    Text(stringResource(if (fcl) R.string.hude_groups else R.string.hude_layers), color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
     Text(stringResource(R.string.hude_layers_hint), color = Frost.copy(alpha = 0.7f), fontSize = 11.sp)
     state.layout.layers.forEach { layer ->
         val active = layer.id == state.activeLayer
         val count = state.layout.buttons.count { it.layer == layer.id } + state.layout.sticks.count { it.layer == layer.id }
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                .background(if (active) Ice.copy(alpha = 0.16f) else Color(0x14FFFFFF))
-                .border(1.dp, if (active) Ice else Color.Transparent, RoundedCornerShape(12.dp))
+            Modifier.fillMaxWidth().cryoTile(active = active)
                 .clickable { state.activeLayer = layer.id }
-                .padding(8.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -1122,17 +1154,17 @@ private fun ColumnScope.LayersPanel(state: HudEditorState, fcl: Boolean) {
         var text by remember(layer.id) { mutableStateOf(layer.name) }
         Dialog(onDismissRequest = { renaming = null }) {
             Column(
-                Modifier.clip(RoundedCornerShape(20.dp)).background(PanelBg).border(1.dp, Line, RoundedCornerShape(20.dp)).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.widthIn(max = 400.dp).cryoGlass(shape = DialogShape, cornerRadius = 28.dp, window = true).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 TextRow(stringResource(R.string.generic_rename), text) { text = it }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.generic_cancel), color = Frost) }
-                    TextButton(onClick = {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.russoviller.cryogenic.ui.components.CryoTonalButton(modifier = Modifier.weight(1f), onClick = { renaming = null }) { Text(stringResource(R.string.generic_cancel)) }
+                    com.russoviller.cryogenic.ui.components.CryoButton(modifier = Modifier.weight(1f), onClick = {
                         val name = text.trim().ifEmpty { layer.name }
                         state.edit { l -> l.copy(layers = l.layers.map { if (it.id == layer.id) it.copy(name = name) else it }) }
                         renaming = null
-                    }) { Text(stringResource(R.string.generic_confirm), color = Ice) }
+                    }) { Text(stringResource(R.string.generic_confirm)) }
                 }
             }
         }
@@ -1142,7 +1174,6 @@ private fun ColumnScope.LayersPanel(state: HudEditorState, fcl: Boolean) {
 @Composable
 private fun ColumnScope.InfoPanel(state: HudEditorState, onClassic: (() -> Unit)?) {
     val l = state.layout
-    Text(stringResource(R.string.hude_info), color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
     TextRow(stringResource(R.string.control_manage_create_new_name), l.name) { v -> state.edit(false) { it.copy(name = v) } }
     TextRow(stringResource(R.string.control_manage_create_new_author), l.author) { v -> state.edit(false) { it.copy(author = v) } }
     TextRow(stringResource(R.string.control_manage_create_new_version_name), l.version) { v -> state.edit(false) { it.copy(version = v) } }
@@ -1157,8 +1188,8 @@ private fun ColumnScope.InfoPanel(state: HudEditorState, onClassic: (() -> Unit)
         Text(
             stringResource(R.string.hude_classic_open), color = OnIce, fontWeight = FontWeight.Bold, fontSize = 13.sp,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Ice).clickable(onClick = onClassic)
-                .padding(vertical = 10.dp)
+            modifier = Modifier.fillMaxWidth().clip(CircleShape).cryoBackground(cryoGradient()).clickable(onClick = onClassic)
+                .padding(vertical = 12.dp)
         )
     }
 }
@@ -1181,12 +1212,12 @@ private fun ImageRow(label: String, scheme: HudScheme, value: String, onChange: 
     }
     val bmp = remember(value, version) { if (value.isEmpty()) null else HudImages.bitmap(scheme, value) }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x14FFFFFF)).padding(8.dp),
+        Modifier.fillMaxWidth().cryoTile().padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
-            Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x22FFFFFF)).border(1.dp, Line, RoundedCornerShape(8.dp)),
+            Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x22FFFFFF)).border(1.dp, Line, RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center
         ) {
             if (bmp != null) androidx.compose.foundation.Image(bmp, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
@@ -1205,7 +1236,7 @@ private fun ImageRow(label: String, scheme: HudScheme, value: String, onChange: 
             )
         }
         Text("PNG", color = OnIce, fontWeight = FontWeight.Black, fontSize = 11.sp,
-            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Ice).clickable { launcher.launch("image/*") }.padding(horizontal = 8.dp, vertical = 5.dp))
+            modifier = Modifier.clip(CircleShape).cryoBackground(cryoGradient()).clickable { launcher.launch("image/*") }.padding(horizontal = 10.dp, vertical = 5.dp))
         Icon(painterResource(R.drawable.ic_cryo_layers), stringResource(R.string.hude_image_gallery), tint = Ice,
             modifier = Modifier.size(28.dp).clip(CircleShape).clickable { gallery = true }.padding(4.dp))
         if (value.isNotEmpty()) Icon(painterResource(R.drawable.ic_close), stringResource(R.string.generic_delete), tint = Color(0xFFFF8A80),
@@ -1215,8 +1246,7 @@ private fun ImageRow(label: String, scheme: HudScheme, value: String, onChange: 
         val files = remember(version) { runCatching { HudImages.list(scheme) }.getOrDefault(emptyList()) }
         Dialog(onDismissRequest = { gallery = false }) {
             Column(
-                Modifier.widthIn(max = 520.dp).heightIn(max = 460.dp).clip(RoundedCornerShape(20.dp)).background(PanelBg)
-                    .border(1.dp, Line, RoundedCornerShape(20.dp)).padding(14.dp),
+                Modifier.widthIn(max = 520.dp).heightIn(max = 460.dp).cryoGlass(shape = DialogShape, cornerRadius = 28.dp, window = true).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(stringResource(R.string.hude_image_gallery), color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
@@ -1229,7 +1259,7 @@ private fun ImageRow(label: String, scheme: HudScheme, value: String, onChange: 
                         val ref = f.nameWithoutExtension
                         val img = remember(f.absolutePath) { HudImages.bitmap(scheme, f.name) }
                         Column(
-                            Modifier.width(78.dp).clip(RoundedCornerShape(10.dp))
+                            Modifier.width(78.dp).clip(RoundedCornerShape(16.dp))
                                 .background(if (ref == value) Ice.copy(alpha = 0.25f) else Color(0x14FFFFFF))
                                 .clickable { onChange(ref); gallery = false }.padding(6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -1295,8 +1325,7 @@ private fun ActionPickerDialog(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         HideSystemBars()
         Column(
-            Modifier.fillMaxWidth(0.92f).heightIn(max = 520.dp).clip(RoundedCornerShape(22.dp)).background(PanelBg)
-                .border(1.dp, Line, RoundedCornerShape(22.dp)).padding(14.dp)
+            Modifier.fillMaxWidth(0.92f).heightIn(max = 540.dp).cryoGlass(shape = DialogShape, cornerRadius = 28.dp, window = true).padding(16.dp)
         ) {
             Text(stringResource(R.string.hude_pick_action), color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
             Spacer(Modifier.height(8.dp))
@@ -1305,9 +1334,10 @@ private fun ActionPickerDialog(
                 fun chip(label: String, accent: Boolean = false, onClick: () -> Unit) {
                     Text(
                         label, color = if (accent) OnIce else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (accent) Ice else Color(0x22FFFFFF))
-                            .border(1.dp, Line, RoundedCornerShape(8.dp)).clickable(onClick = onClick)
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                        modifier = Modifier.clip(CircleShape)
+                            .then(if (accent) Modifier.cryoBackground(cryoGradient()) else Modifier.background(Ice.copy(alpha = 0.10f)).border(1.dp, Ice.copy(alpha = 0.3f), CircleShape))
+                            .clickable(onClick = onClick)
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
                     )
                 }
                 when {
@@ -1341,7 +1371,7 @@ private fun ActionPickerDialog(
                                 }
                                 chip("☰ " + stringResource(R.string.hude_act_menu)) { onPick(HudAction.Menu) }
                                 chip("⌨ " + stringResource(R.string.hude_act_keyboard)) { onPick(HudAction.Keyboard) }
-                                if (!cryo) chip("🖱 " + stringResource(if (fcl) R.string.hude_act_mouse_mode else R.string.hude_act_virtual_mouse)) { onPick(HudAction.MouseMode) }
+                                chip("🖱 " + stringResource(if (fcl) R.string.hude_act_mouse_mode else R.string.hude_act_special_mouse)) { onPick(HudAction.MouseMode) }
                                 if (scheme == HudScheme.POJARUSH) chip("◌ " + stringResource(R.string.hude_act_hide_hud)) { onPick(HudAction.HideHud) }
                                 chip("“…” " + stringResource(R.string.hude_act_text)) { textMode = true }
                                 chip("⇄ " + stringResource(if (fcl) R.string.hude_groups else R.string.hude_layers)) { layerMode = true }
@@ -1366,6 +1396,17 @@ private fun ActionPickerDialog(
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.generic_cancel), color = Frost) }
             }
         }
+    }
+}
+
+/** Fundo do editor fora do jogo: o wallpaper do launcher (imagem) ou o wallpaper padrão; os dois alimentam o Liquid Glass. */
+@Composable
+private fun EditorBackdrop() {
+    val bg: com.russoviller.cryogenic.viewmodel.BackgroundViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    if (bg.isValid && bg.isImage) {
+        com.russoviller.cryogenic.ui.screens.content.elements.Background(viewModel = bg, modifier = Modifier.fillMaxSize(), allowVideo = false)
+    } else {
+        CryoWallpaper(modifier = Modifier.fillMaxSize(), animated = false, backdrop = true)
     }
 }
 
@@ -1435,22 +1476,21 @@ private fun ColumnScope.BedrockPanel(state: HudEditorState) {
         return
     }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Ice).clickable { add(parts) }.padding(10.dp),
+        Modifier.fillMaxWidth().clip(CircleShape).cryoBackground(cryoGradient()).clickable { add(parts) }.padding(12.dp),
         horizontalArrangement = Arrangement.Center
     ) { Text(stringResource(R.string.hude_bedrock_add_all), color = OnIce, fontWeight = FontWeight.Black, fontSize = 13.sp) }
     parts.forEach { p ->
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x14FFFFFF))
-                .border(1.dp, Line, RoundedCornerShape(12.dp))
+            Modifier.fillMaxWidth().cryoTile()
                 .clickable { add(listOf(p)) }
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             val bmp = remember(p.image) { if (p.image.isBlank()) null else HudImages.bitmap(HudScheme.POJARUSH, p.image) }
             Box(
-                Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x33000000))
-                    .border(1.dp, Line, RoundedCornerShape(10.dp)),
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x33000000))
+                    .border(1.dp, Line, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 if (bmp != null) androidx.compose.foundation.Image(bmp, null, Modifier.fillMaxSize().padding(3.dp))

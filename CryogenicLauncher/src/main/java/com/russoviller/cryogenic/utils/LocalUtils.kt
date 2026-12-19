@@ -489,6 +489,8 @@ fun writeCrashFile(
             stream.println("===================== Crash Stack Trace =====================")
             stream.println(Log.getStackTraceString(throwable))
         }
+        //histórico: cada crash fica guardado também em logs/crashes (o arquivo principal é sobrescrito)
+        runCatching { com.russoviller.cryogenic.extras.CryoLauncherLogs.keepCrashCopy(file) }
     }.onFailure(onFailure)
 }
 

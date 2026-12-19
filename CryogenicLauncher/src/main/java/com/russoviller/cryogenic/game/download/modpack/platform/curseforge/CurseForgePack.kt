@@ -69,13 +69,15 @@ class CurseForgePack(
             val modFile = if (manifestFile.fileName.isNullOrBlank() || manifestFile.getFileUrl() == null) {
                 ModFile(
                     getFile = {
+                        val pid = manifestFile.projectID
+                        val fid = manifestFile.fileID
                         runCatching {
                             val version = mirroredPlatformSearcher(
                                 searchers = mirroredCurseForgeSource()
                             ) { searcher ->
                                 searcher.getVersion(
-                                    projectID = manifestFile.projectID.toString(),
-                                    fileID = manifestFile.fileID.toString()
+                                    projectID = pid.toString(),
+                                    fileID = fid.toString()
                                 )
                             }.data
                             val url = version.fixedFileUrl() ?: throw IOException("Can't get the file url")
@@ -86,7 +88,7 @@ class CurseForgePack(
                                 searchers = mirroredCurseForgeSource()
                             ) { searcher ->
                                 searcher.getProject(
-                                    projectID = manifestFile.projectID.toString()
+                                    projectID = pid.toString()
                                 )
                             }.data
                             //通过项目类型指定目标下载目录
@@ -98,14 +100,25 @@ class CurseForgePack(
 
                             ModFile(
                                 outputFile = File(folder, fileName),
-                                downloadUrls = url.mapMCIMMirrorUrls(),
+                                downloadUrls = CurseForgeSiteFallback.withFallbacks(url.mapMCIMMirrorUrls(), pid, fid, fileName),
                                 sha1 = version.getSHA1()
+                            )
+                        }.recoverCatching { e ->
+                            //espelho/API fora do ar (ex.: tempo esgotado no MCIM): dados pela API pública do site
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            Logger.warning(TAG, "Mirror failed for projectID=$pid, fileID=$fid, trying curseforge.com", e)
+                            val info = CurseForgeSiteFallback.fileInfo(pid, fid)
+                            val folder = File(targetFolder, CurseForgeSiteFallback.guessFolder(info).folderName)
+                            ModFile(
+                                outputFile = File(folder, info.fileName),
+                                downloadUrls = CurseForgeSiteFallback.withFallbacks(emptyList(), pid, fid, info.fileName),
+                                sha1 = info.sha1
                             )
                         }.onFailure { e ->
                             when (e) {
-                                is FileNotFoundException -> Logger.warning(TAG, "Could not query api.curseforge.com for deleted mods: ${manifestFile.projectID}, ${manifestFile.fileID}", e)
-                                is IOException, is JsonParseException -> Logger.warning(TAG, "Unable to fetch the file name projectID=${manifestFile.projectID}, fileID=${manifestFile.fileID}", e)
-                                else -> Logger.warning(TAG, "Unable to fetch the file name projectID=${manifestFile.projectID}, fileID=${manifestFile.fileID}", e)
+                                is FileNotFoundException -> Logger.warning(TAG, "Could not query api.curseforge.com for deleted mods: $pid, $fid", e)
+                                is IOException, is JsonParseException -> Logger.warning(TAG, "Unable to fetch the file name projectID=$pid, fileID=$fid", e)
+                                else -> Logger.warning(TAG, "Unable to fetch the file name projectID=$pid, fileID=$fid", e)
                             }
                         }.getOrThrow()
                     }
@@ -113,7 +126,9 @@ class CurseForgePack(
             } else {
                 ModFile(
                     outputFile = File(modsFolder, manifestFile.fileName),
-                    downloadUrls = listOf(manifestFile.getFileUrl()!!)
+                    downloadUrls = CurseForgeSiteFallback.withFallbacks(
+                        listOf(manifestFile.getFileUrl()!!), manifestFile.projectID, manifestFile.fileID, manifestFile.fileName
+                    )
                 )
             }
             task.updateProgress(

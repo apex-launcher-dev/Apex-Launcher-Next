@@ -94,6 +94,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import coil3.request.crossfade
 import com.russoviller.cryogenic.ui.components.UltraChip
 import com.russoviller.cryogenic.ui.components.UltraIconButton
 import com.russoviller.cryogenic.ui.components.UltraIconTile
@@ -975,15 +976,15 @@ fun VersionGridCard(
         Row(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(10.dp),
+                .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             UltraIconButton(
                 icon = R.drawable.ic_settings_filled,
                 onClick = onSettingsClick,
                 enabled = isValid,
-                size = 40.dp,
+                size = 32.dp,
                 contentDescription = stringResource(R.string.versions_manage_settings)
             )
             UltraIconButton(
@@ -991,7 +992,7 @@ fun VersionGridCard(
                 onClick = { togglePinned(version, submitError, onPinned) },
                 filled = version.pinnedState,
                 enabled = isValid,
-                size = 30.dp,
+                size = 26.dp,
                 iconRotation = 45f,
                 contentDescription = stringResource(R.string.versions_manage_pin)
             )
@@ -1001,11 +1002,11 @@ fun VersionGridCard(
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(10.dp)
-                .size(46.dp)
+                .padding(8.dp)
+                .size(38.dp)
                 .graphicsLayer { scaleX = playScale; scaleY = playScale }
                 .alpha(if (isValid) 1f else 0.4f)
-                .cryoGlow(23.dp, selected = true, strength = 0.8f)
+                .cryoGlow(19.dp, selected = true, strength = 0.8f)
                 .clip(CircleShape)
                 .cryoBackground(cryoGradient())
                 .border(1.5.dp, Color.White.copy(alpha = 0.6f), CircleShape)
@@ -1013,7 +1014,7 @@ fun VersionGridCard(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(21.dp),
                 painter = painterResource(R.drawable.ic_play_arrow_filled),
                 contentDescription = stringResource(R.string.main_launch_game),
                 tint = CryoGlassColors.Deep
@@ -1023,15 +1024,15 @@ fun VersionGridCard(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 10.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+                .padding(start = 11.dp, end = 8.dp, bottom = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
                 text = versionKicker(info),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = FontFamily.Monospace,
-                    letterSpacing = 1.5.sp,
-                    fontSize = 10.sp,
+                    letterSpacing = 1.2.sp,
+                    fontSize = 9.sp,
                     shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.8f), blurRadius = 6f)
                 ),
                 fontWeight = FontWeight.Bold,
@@ -1041,13 +1042,13 @@ fun VersionGridCard(
             )
             Text(
                 text = version.getVersionName(),
-                style = MaterialTheme.typography.titleLarge.copy(
+                style = MaterialTheme.typography.titleMedium.copy(
                     brush = Brush.verticalGradient(listOf(Color.White, accent.copy(alpha = 0.9f).compositeWhite()))
                 ),
                 fontWeight = FontWeight.Black,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                lineHeight = 24.sp
+                lineHeight = 19.sp
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FlowRow(
@@ -1062,12 +1063,12 @@ fun VersionGridCard(
                         info?.loaderInfos?.firstOrNull()?.let { loader ->
                             Text(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(9.dp))
                                     .background(CryoGlassColors.Deep.copy(alpha = 0.7f))
-                                    .border(1.5.dp, accent, RoundedCornerShape(10.dp))
-                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                                    .border(1.2.dp, accent, RoundedCornerShape(9.dp))
+                                    .padding(horizontal = 7.dp, vertical = 2.dp),
                                 text = loader.version,
-                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                                 fontWeight = FontWeight.Bold,
                                 color = accent,
                                 maxLines = 1
@@ -1080,7 +1081,7 @@ fun VersionGridCard(
                     UltraIconButton(
                         icon = R.drawable.ic_more_horiz,
                         onClick = { menuExpanded = !menuExpanded },
-                        size = 32.dp,
+                        size = 28.dp,
                         contentDescription = stringResource(R.string.generic_more)
                     )
                     if (menuExpanded) {
@@ -1132,12 +1133,20 @@ fun rememberVersionAccent(version: Version): Color {
     val color by produceState<Color?>(stamp?.let { versionAccentCache[it]?.let(::Color) }, stamp) {
         if (stamp == null) { value = null; return@produceState }
         versionAccentCache[stamp]?.let { value = Color(it); return@produceState }
-        value = withContext(Dispatchers.IO) {
-            //usa a miniatura (a mesma que o cartão carrega), não o arquivo original
-            runCatching { accentFromImage(VersionThumbs.resolve(iconFile, stamp)) }.getOrNull()
-        }?.also { versionAccentCache[stamp] = it.toArgb() }
+        value = withContext(Dispatchers.IO) { prewarmVersionAccent(iconFile, stamp) }
     }
     return color ?: fallback
+}
+
+/**
+ * Calcula (fora da thread principal) a cor do cartão a partir da imagem parada pequena e guarda
+ * no cache. Chamado também ao carregar a lista de versões, para o cartão já abrir colorido.
+ */
+internal fun prewarmVersionAccent(iconFile: java.io.File, stamp: String): Color? {
+    versionAccentCache[stamp]?.let { return Color(it) }
+    //usa a imagem pequena (nunca o GIF/arquivo original inteiro)
+    return runCatching { accentFromImage(VersionThumbs.still(iconFile, stamp)) }.getOrNull()
+        ?.also { versionAccentCache[stamp] = it.toArgb() }
 }
 
 /** Média das cores mais vivas da imagem, clareada (pastel) para servir de borda e texto. */
@@ -1426,26 +1435,43 @@ fun VersionIconImage(
         )
         return
     }
+    //quadro parado (GIF/WebP animado): aparece na hora, a animação carrega por cima
+    val still by produceState(stamp.let { VersionThumbs.cachedStill(it) }, stamp, refreshKey) {
+        if (iconFile == null) return@produceState
+        VersionThumbs.cachedStill(stamp)?.let { value = it; return@produceState }
+        value = withContext(Dispatchers.IO) { VersionThumbs.still(iconFile, stamp) }
+    }
     val file = shown
-    if (file == null) {
+    val stillFile = still
+    if (file == null && stillFile == null) {
         //gerando a miniatura: espaço reservado, sem piscar o ícone padrão
         Box(modifier = modifier)
         return
     }
-    val model = remember(file, stamp, refreshKey) {
-        coil3.request.ImageRequest.Builder(context)
-            .data(file)
-            .memoryCacheKey("vthumb:$stamp")
-            .diskCachePolicy(coil3.request.CachePolicy.DISABLED)
-            .build()
+    val scale = if (fill) ContentScale.Crop else ContentScale.Fit
+    Box(modifier = modifier) {
+        if (stillFile != null && stillFile != file) {
+            val stillModel = remember(stillFile, stamp, refreshKey) { versionImageRequest(context, stillFile, "vstill:$stamp") }
+            AsyncImage(model = stillModel, contentDescription = null, contentScale = scale, modifier = Modifier.matchParentSize())
+        }
+        if (file != null) {
+            val model = remember(file, stamp, refreshKey) { versionImageRequest(context, file, "vthumb:$stamp") }
+            AsyncImage(model = model, contentDescription = null, contentScale = scale, modifier = Modifier.matchParentSize())
+        }
     }
-    AsyncImage(
-        model = model,
-        contentDescription = null,
-        contentScale = if (fill) ContentScale.Crop else ContentScale.Fit,
-        modifier = modifier
-    )
 }
+
+/**
+ * Pedido de imagem dos cartões de versão: sem crossfade (a imagem aparece na hora) e com a chave
+ * de memória fixa, a mesma do pré-carregamento feito ao ler a lista de versões.
+ */
+internal fun versionImageRequest(context: android.content.Context, file: java.io.File, key: String): coil3.request.ImageRequest =
+    coil3.request.ImageRequest.Builder(context)
+        .data(file)
+        .memoryCacheKey(key)
+        .diskCachePolicy(coil3.request.CachePolicy.DISABLED)
+        .crossfade(false)
+        .build()
 
 /**
  * 模组加载器图标展示组件，包装 [Image]

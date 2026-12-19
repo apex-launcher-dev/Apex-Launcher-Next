@@ -621,7 +621,7 @@ private fun VersionsLayout(
                             .fillMaxSize()
                             .nestedScroll(scrollBehavior.nestedScrollConnection)
                             .clipToBounds(),
-                        columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 210.dp),
+                        columns = AtLeastColumns(minColumns = 3, minSize = 170.dp),
                         contentPadding = PaddingValues(
                             start = 12.dp,
                             top = with(density) {
@@ -630,8 +630,8 @@ private fun VersionsLayout(
                             end = 12.dp,
                             bottom = 12.dp
                         ),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(versions.size, key = { versions[it].toString() }) { index ->
                             val version = versions[index]
@@ -852,3 +852,21 @@ private fun Modifier.topFade(heightPx: () -> Float): Modifier = this
 
 /** 顶部渐隐使用的固定渐变 */
 private val TopFadeBrush = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent)
+
+/** Grade com pelo menos [minColumns] colunas; em telas largas cabe mais (cada uma com ao menos [minSize]). */
+private class AtLeastColumns(
+    private val minColumns: Int,
+    private val minSize: androidx.compose.ui.unit.Dp
+) : androidx.compose.foundation.lazy.grid.GridCells {
+    override fun androidx.compose.ui.unit.Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> {
+        val byWidth = (availableSize + spacing) / (minSize.roundToPx() + spacing)
+        val count = maxOf(minColumns, byWidth).coerceAtLeast(1)
+        val totalSpacing = spacing * (count - 1)
+        val cell = ((availableSize - totalSpacing) / count).coerceAtLeast(0)
+        val extra = ((availableSize - totalSpacing) - cell * count).coerceAtLeast(0)
+        return List(count) { if (it < extra) cell + 1 else cell }
+    }
+
+    override fun equals(other: Any?) = other is AtLeastColumns && other.minColumns == minColumns && other.minSize == minSize
+    override fun hashCode() = minColumns * 31 + minSize.hashCode()
+}

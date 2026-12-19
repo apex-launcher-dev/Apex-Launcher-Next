@@ -1,7 +1,7 @@
 {
     "info": {
         "name": {
-            "default": "Russo HUD Cryogenic",
+            "default": "RUSSO HUD CRYOGENIC - v4.1",
             "matchQueue": []
         },
         "author": {
@@ -252,15 +252,15 @@
                     },
                     "uuid": "3a3702ee58b34ca48e",
                     "position": {
-                        "x": 2250,
-                        "y": 9976
+                        "x": 2234,
+                        "y": 9809
                     },
                     "buttonSize": {
                         "type": "percentage",
                         "widthDp": 50.0,
                         "heightDp": 50.0,
-                        "widthPercentage": 2200,
-                        "heightPercentage": 2200,
+                        "widthPercentage": 2067,
+                        "heightPercentage": 2067,
                         "widthReference": "screen_height",
                         "heightReference": "screen_height"
                     },
@@ -1403,8 +1403,8 @@
                     },
                     "uuid": "7fe1713f8363483f9e",
                     "position": {
-                        "x": 5933,
-                        "y": 1279
+                        "x": 6054,
+                        "y": 1448
                     },
                     "buttonSize": {
                         "type": "percentage",
@@ -1438,8 +1438,8 @@
                     },
                     "uuid": "415aa659d5ee43e781",
                     "position": {
-                        "x": 4210,
-                        "y": 1279
+                        "x": 4097,
+                        "y": 1448
                     },
                     "buttonSize": {
                         "type": "percentage",
@@ -1465,26 +1465,50 @@
                     "isSwipple": false,
                     "isPenetrable": false,
                     "isToggleable": false
-                }
-            ],
-            "textBoxes": [],
-            "joystickButtons": []
-        },
-        {
-            "name": "RUSSO HUD -2° STUM SLAM",
-            "uuid": "f5c6d423de5a",
-            "hide": true,
-            "visibilityType": "always",
-            "normalButtons": [
+                },
                 {
                     "text": {
-                        "default": "AXE",
+                        "matchQueue": [],
+                        "default": "FAS"
+                    },
+                    "uuid": "f34ccf73feea48a4a4",
+                    "position": {
+                        "x": 5075,
+                        "y": 1448
+                    },
+                    "buttonSize": {
+                        "type": "percentage",
+                        "widthDp": 50.0,
+                        "heightDp": 50.0,
+                        "widthPercentage": 1773,
+                        "heightPercentage": 1602,
+                        "widthReference": "screen_height",
+                        "heightReference": "screen_height"
+                    },
+                    "visibilityType": "always",
+                    "clickEvents": [
+                        {
+                            "type": "key",
+                            "key": "GLFW_MOUSE_BUTTON_RIGHT"
+                        },
+                        {
+                            "type": "key",
+                            "key": "GLFW_KEY_6"
+                        }
+                    ],
+                    "isSwipple": false,
+                    "isPenetrable": false,
+                    "isToggleable": false
+                },
+                {
+                    "text": {
+                        "default": "X-BOW",
                         "matchQueue": []
                     },
                     "uuid": "1172a99e458745f88b",
                     "position": {
-                        "x": 5969,
-                        "y": 1310
+                        "x": 4097,
+                        "y": 3475
                     },
                     "buttonSize": {
                         "type": "percentage",
@@ -1499,123 +1523,12 @@
                     "visibilityType": "always",
                     "clickEvents": [
                         {
-                            "type": "launcher_event",
-                            "key": "GLFW_MOUSE_BUTTON_LEFT"
+                            "type": "key",
+                            "key": "GLFW_MOUSE_BUTTON_RIGHT"
                         },
                         {
                             "type": "key",
                             "key": "GLFW_KEY_4"
-                        }
-                    ],
-                    "isSwipple": false,
-                    "isPenetrable": false,
-                    "isToggleable": false
-                },
-                {
-                    "text": {
-                        "default": "MACE",
-                        "matchQueue": []
-                    },
-                    "uuid": "a5dd113bde03467abc",
-                    "position": {
-                        "x": 4210,
-                        "y": 1310
-                    },
-                    "buttonSize": {
-                        "type": "percentage",
-                        "widthDp": 50.0,
-                        "heightDp": 50.0,
-                        "widthPercentage": 1773,
-                        "heightPercentage": 1602,
-                        "widthReference": "screen_height",
-                        "heightReference": "screen_height"
-                    },
-                    "textBold": true,
-                    "visibilityType": "always",
-                    "clickEvents": [
-                        {
-                            "type": "launcher_event",
-                            "key": "GLFW_MOUSE_BUTTON_LEFT"
-                        },
-                        {
-                            "type": "key",
-                            "key": "GLFW_KEY_1"
-                        }
-                    ],
-                    "isSwipple": false,
-                    "isPenetrable": false,
-                    "isToggleable": false
-                }
-            ],
-            "textBoxes": [],
-            "joystickButtons": []
-        },
-        {
-            "name": "RUSSO HUD -3° LANÇA",
-            "uuid": "864e0907c7bb",
-            "hide": true,
-            "visibilityType": "always",
-            "normalButtons": [
-                {
-                    "text": {
-                        "default": "SLOT",
-                        "matchQueue": []
-                    },
-                    "uuid": "8d32ca6f713c46a6a7",
-                    "position": {
-                        "x": 4169,
-                        "y": 3029
-                    },
-                    "buttonSize": {
-                        "type": "percentage",
-                        "widthDp": 50.0,
-                        "heightDp": 50.0,
-                        "widthPercentage": 1773,
-                        "heightPercentage": 1602,
-                        "widthReference": "screen_height",
-                        "heightReference": "screen_height"
-                    },
-                    "textBold": true,
-                    "visibilityType": "always",
-                    "clickEvents": [
-                        {
-                            "type": "key",
-                            "key": "GLFW_KEY_8"
-                        }
-                    ],
-                    "isSwipple": false,
-                    "isPenetrable": false,
-                    "isToggleable": false
-                },
-                {
-                    "text": {
-                        "default": "SPEAR",
-                        "matchQueue": []
-                    },
-                    "uuid": "38b37ab05ffa466090",
-                    "position": {
-                        "x": 5961,
-                        "y": 3029
-                    },
-                    "buttonSize": {
-                        "type": "percentage",
-                        "widthDp": 50.0,
-                        "heightDp": 50.0,
-                        "widthPercentage": 1773,
-                        "heightPercentage": 1602,
-                        "widthReference": "screen_height",
-                        "heightReference": "screen_height"
-                    },
-                    "textBold": true,
-                    "visibilityType": "always",
-                    "clickEvents": [
-                        {
-                            "type": "launcher_event",
-                            "key": "GLFW_MOUSE_BUTTON_LEFT"
-                        },
-                        {
-                            "type": "key",
-                            "key": "GLFW_KEY_9"
                         }
                     ],
                     "isSwipple": false,

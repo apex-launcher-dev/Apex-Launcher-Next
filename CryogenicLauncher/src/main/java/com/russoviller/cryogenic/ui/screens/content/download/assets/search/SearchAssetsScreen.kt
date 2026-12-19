@@ -26,6 +26,10 @@ import androidx.compose.ui.graphics.Color
 import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverActiveFilters
 import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverCommandBar
 import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverOrb
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverPlatformSwitch
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverSectionTitle
+import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.DiscoverSortSelector
+import androidx.compose.foundation.clickable
 import com.russoviller.cryogenic.ui.screens.content.download.assets.elements.discoverGlass
 import com.russoviller.cryogenic.ui.components.cryoFillFactor
 import com.russoviller.cryogenic.ui.components.cryoTacticalBackdrop
@@ -300,7 +304,9 @@ fun SearchAssetsScreen(
     mapCategories: (Platform, String) -> PlatformFilterCode?,
     swapToDownload: (Platform, projectId: String, iconUrl: String?) -> Unit = { _, _, _ -> },
     installedInfo: ((Platform, projectId: String) -> InstalledMod?)? = null,
-    extraFilter: (LazyListScope.() -> Unit)? = null
+    extraFilter: (LazyListScope.() -> Unit)? = null,
+    /** Botões em destaque no topo do painel lateral (ex.: Importar modpack). */
+    sideActions: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = null
 ) {
     val viewModel: SearchScreenViewModel = rememberSearchAssetsViewModel(
         navKey = screenKey,
@@ -323,12 +329,14 @@ fun SearchAssetsScreen(
         Triple(parentScreenKey, parentCurrentKey, false),
         Triple(screenKey, currentKey, false)
     ) { isVisible ->
-        //Cryo Discover: barra de comando em cima, grade de resultados e painel de filtros que abre do lado
-        var filtersOpen by rememberSaveable { mutableStateOf(false) }
+        //Cryo Discover: lista em uma coluna à esquerda e painel fixo de busca/filtros à direita
+        var filtersOpen by rememberSaveable { mutableStateOf(true) }
         val searchedMcMods by viewModel.searchedMcMods.collectAsStateWithLifecycle()
         val searchedVersions by viewModel.searchedVersions.collectAsStateWithLifecycle()
         val filter = viewModel.searchFilter
-        Column(modifier = Modifier.fillMaxSize().padding(start = 12.dp, top = 10.dp, end = 12.dp)) {
+        val activeFilters = (if (filter.gameVersion.isNotBlank()) 1 else 0) + filter.categories.size + (if (filter.modloader != null) 1 else 0)
+        Row(modifier = Modifier.fillMaxSize().padding(start = 12.dp, top = 10.dp, end = 12.dp)) {
+        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             val barCtx = rememberAnimatedContext(isVisible = isVisible)
             DiscoverCommandBar(
                 modifier = Modifier
@@ -337,18 +345,7 @@ fun SearchAssetsScreen(
                 searchName = filter.searchName,
                 onSearchNameChange = { viewModel.updateNameFilter(it) },
                 onSearch = { viewModel.resetSearch() },
-                enablePlatform = enablePlatform,
-                platform = viewModel.searchPlatform,
-                onPlatformChange = {
-                    viewModel.searchPlatform = it
-                    viewModel.researchWithFilter(
-                        viewModel.searchFilter.copy(categories = emptyList(), modloader = null)
-                    )
-                    onPlatformChange(it)
-                },
-                sortField = filter.sortField,
-                onSortFieldChange = { viewModel.researchWithFilter(viewModel.searchFilter.copy(sortField = it)) },
-                activeFilters = (if (filter.gameVersion.isNotBlank()) 1 else 0) + filter.categories.size + (if (filter.modloader != null) 1 else 0),
+                activeFilters = activeFilters,
                 filtersOpen = filtersOpen,
                 onToggleFilters = { filtersOpen = !filtersOpen }
             )
@@ -364,12 +361,12 @@ fun SearchAssetsScreen(
                 modloader = filter.modloader,
                 onClearLoader = { viewModel.researchWithFilter(viewModel.searchFilter.copy(modloader = null)) }
             )
-        Row(modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 10.dp)) {
             val resultCtx = rememberAnimatedContext(isVisible = isVisible)
             ResultListLayout(
                 modifier = Modifier
-                    .fillMaxHeight()
+                    .fillMaxWidth()
                     .weight(1f)
+                    .padding(top = 10.dp)
                     .animated(resultCtx, from = AnimatedDirection.Bottom),
                 classes = platformClasses,
                 searchState = viewModel.searchResult,
@@ -424,9 +421,12 @@ fun SearchAssetsScreen(
                     )
                 }
             )
+        }
 
-            //painel de filtros (versão, categorias, loader e extras)
+            //painel lateral: ações, plataforma, ordem, versão, categorias, loader e extras
+            val panelCtx = rememberAnimatedContext(isVisible = isVisible)
             androidx.compose.animation.AnimatedVisibility(
+                modifier = Modifier.animated(panelCtx, from = AnimatedDirection.Right),
                 visible = filtersOpen,
                 enter = androidx.compose.animation.expandHorizontally(expandFrom = Alignment.Start) + androidx.compose.animation.fadeIn(),
                 exit = androidx.compose.animation.shrinkHorizontally(shrinkTowards = Alignment.Start) + androidx.compose.animation.fadeOut()
@@ -434,14 +434,21 @@ fun SearchAssetsScreen(
                 Column(
                     modifier = Modifier
                         .padding(start = 12.dp, bottom = 12.dp)
-                        .width(300.dp)
+                        .width(290.dp)
                         .fillMaxHeight()
                         .discoverGlass(26.dp, strong = true)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        Icon(
+                            modifier = Modifier.size(18.dp),
+                            painter = painterResource(R.drawable.ic_filter_alt_outlined),
+                            contentDescription = null,
+                            tint = CryoGlassColors.Ice
+                        )
                         Text(
                             modifier = Modifier.weight(1f),
                             text = stringResource(R.string.cryo_discover_filters),
@@ -449,6 +456,25 @@ fun SearchAssetsScreen(
                             fontWeight = FontWeight.Black,
                             color = Color.White
                         )
+                        if (activeFilters > 0) {
+                            Text(
+                                modifier = Modifier
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(CryoGlassColors.Ice.copy(alpha = 0.16f))
+                                    .clickable {
+                                        viewModel.updateVersionFilter("")
+                                        viewModel.researchWithFilter(
+                                            viewModel.searchFilter.copy(gameVersion = "", categories = emptyList(), modloader = null)
+                                        )
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                                text = stringResource(R.string.cryo_discover_clear_filters),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = CryoGlassColors.Ice,
+                                maxLines = 1
+                            )
+                        }
                         DiscoverOrb(iconRes = R.drawable.ic_close, size = 32, active = false) { filtersOpen = false }
                     }
                     SearchFilter(
@@ -474,11 +500,42 @@ fun SearchAssetsScreen(
                         onModLoaderChange = { viewModel.researchWithFilter(viewModel.searchFilter.copy(modloader = it)) },
                         extraFilter = extraFilter,
                         showName = false,
-                        showSort = false
+                        showSort = false,
+                        header = {
+                            //ações, plataforma e ordem na mesma lista rolável da versão e categorias
+                            sideActions?.let { actions ->
+                                item { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { actions() } }
+                            }
+                            if (enablePlatform) item {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    DiscoverSectionTitle(text = stringResource(R.string.cryo_discover_platform))
+                                    DiscoverPlatformSwitch(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        platform = viewModel.searchPlatform,
+                                        onPlatformChange = {
+                                            viewModel.searchPlatform = it
+                                            viewModel.researchWithFilter(
+                                                viewModel.searchFilter.copy(categories = emptyList(), modloader = null)
+                                            )
+                                            onPlatformChange(it)
+                                        }
+                                    )
+                                }
+                            }
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    DiscoverSectionTitle(text = stringResource(R.string.sort_by))
+                                    DiscoverSortSelector(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        sortField = filter.sortField,
+                                        onSortFieldChange = { viewModel.researchWithFilter(viewModel.searchFilter.copy(sortField = it)) }
+                                    )
+                                }
+                            }
+                        }
                     )
                 }
             }
-        }
         }
     }
 }

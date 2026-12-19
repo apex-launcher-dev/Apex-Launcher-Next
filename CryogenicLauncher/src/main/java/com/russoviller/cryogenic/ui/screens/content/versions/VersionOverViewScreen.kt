@@ -48,6 +48,14 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.widthIn
+import com.russoviller.cryogenic.ui.screens.content.elements.isVersionNameInvalid
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -193,7 +201,21 @@ fun VersionOverViewScreen(
                         versionsOperation = VersionsOperation.None
                         refreshVersionIcon++
                     },
-                    resetIcon = { versionsOperation = VersionsOperation.ResetIconAlert }
+                    resetIcon = { versionsOperation = VersionsOperation.ResetIconAlert },
+                    onRename = { newName ->
+                        versionsOperation = VersionsOperation.RunTask(
+                            title = R.string.versions_manage_rename_version,
+                            task = {
+                                val oldName = version.getVersionName()
+                                VersionsManager.renameVersion(version, newName)
+                                VersionCardManager.onVersionRenamed(
+                                    gameHome = version.getGameHome(),
+                                    oldName = oldName,
+                                    newName = newName
+                                )
+                            }
+                        )
+                    }
                 )
             }
 
@@ -275,7 +297,8 @@ private fun VersionInfoLayout(
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit,
     refreshKey: Any? = null,
     onIconPicked: () -> Unit = {},
-    resetIcon: () -> Unit = {}
+    resetIcon: () -> Unit = {},
+    onRename: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val errorImportImageText = stringResource(R.string.error_import_image)
@@ -372,20 +395,7 @@ private fun VersionInfoLayout(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                text = "VERSION // OVERVIEW",
-                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 2.sp, fontSize = 10.sp),
-                color = CryoGlassColors.Ice
-            )
-            Text(
-                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                text = version.getVersionName(),
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice))
-                ),
-                fontWeight = FontWeight.Black,
-                maxLines = 1
-            )
+            InlineVersionName(version = version, onRename = onRename)
             if (versionSummary.isNotBlank()) {
                 Text(
                     text = versionSummary,
@@ -715,3 +725,180 @@ private fun VersionsOperation(
     }
 }
 
+/**
+ * Nome da versão que vira um campo de edição ao tocar: uma cápsula de vidro com borda em degradê
+ * (não um campo comum). Com o teclado aberto, "Concluir" ou tocar fora fecha o teclado; aí aparece
+ * o botão de confirmar (e o de cancelar) ao lado do nome.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun InlineVersionName(version: Version, onRename: (String) -> Unit) {
+    val current = version.getVersionName()
+    var editing by remember { mutableStateOf(false) }
+    var value by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(current)) }
+    var focused by remember { mutableStateOf(false) }
+    val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val imeVisible = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+
+    val name = value.text.trim()
+    val invalid = if (editing) isVersionNameInvalid(name) else null
+    val exists = remember(name, current) { editing && name != current && VersionsManager.isVersionExists(name, true) }
+    val error = when {
+        !editing -> null
+        name.isEmpty() -> stringResource(R.string.generic_cannot_empty)
+        invalid != null -> invalid
+        exists -> stringResource(R.string.versions_manage_install_exists)
+        else -> null
+    }
+
+    fun close() {
+        focusManager.clearFocus()
+        keyboard?.hide()
+        editing = false
+    }
+
+    fun confirm() {
+        if (error != null) return
+        close()
+        if (name != current) onRename(name)
+    }
+
+    androidx.activity.compose.BackHandler(enabled = editing) { close() }
+
+    LaunchedEffect(editing) {
+        if (editing) {
+            value = androidx.compose.ui.text.input.TextFieldValue(current, androidx.compose.ui.text.TextRange(current.length))
+            kotlinx.coroutines.delay(60)
+            runCatching { focusRequester.requestFocus() }
+            keyboard?.show()
+        }
+    }
+
+    Text(
+        text = if (editing) "VERSION // RENAME" else "VERSION // OVERVIEW",
+        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 2.sp, fontSize = 10.sp),
+        color = if (editing) CryoGlassColors.Aurora else CryoGlassColors.Ice
+    )
+    androidx.compose.animation.AnimatedContent(
+        targetState = editing,
+        transitionSpec = {
+            (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) +
+                androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(220), initialScale = 0.96f))
+                .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)))
+        },
+        label = "versionName"
+    ) { isEditing ->
+        if (!isEditing) {
+            Text(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { editing = true }
+                    .basicMarquee(iterations = Int.MAX_VALUE),
+                text = current,
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    brush = Brush.horizontalGradient(listOf(Color.White, CryoGlassColors.Ice))
+                ),
+                fontWeight = FontWeight.Black,
+                maxLines = 1
+            )
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val shape = RoundedCornerShape(16.dp)
+                    val glow by androidx.compose.animation.core.rememberInfiniteTransition(label = "renameGlow").animateFloat(
+                        initialValue = 0.45f,
+                        targetValue = 0.95f,
+                        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                            androidx.compose.animation.core.tween(1400),
+                            androidx.compose.animation.core.RepeatMode.Reverse
+                        ),
+                        label = "renameGlowAlpha"
+                    )
+                    val borderColors = if (error != null) listOf(Color(0xFFFF6B81), Color(0xFFFF9AA9))
+                    else listOf(CryoGlassColors.Ice.copy(alpha = glow), CryoGlassColors.Aurora.copy(alpha = glow))
+                    Box(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .widthIn(min = 160.dp)
+                            .clip(shape)
+                            .background(Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.10f), CryoGlassColors.Ice.copy(alpha = 0.06f))))
+                            .border(1.5.dp, Brush.horizontalGradient(borderColors), shape)
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        androidx.compose.foundation.text.BasicTextField(
+                            modifier = Modifier
+                                .focusRequester(focusRequester)
+                                .onFocusChanged { focused = it.isFocused },
+                            value = value,
+                            onValueChange = { value = it.copy(text = it.text.replace("\n", "").take(120)) },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.headlineSmall.copy(color = Color.White, fontWeight = FontWeight.Black),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(CryoGlassColors.Ice),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = {
+                                focusManager.clearFocus()
+                                keyboard?.hide()
+                            })
+                        )
+                    }
+                    //o botão de confirmar aparece quando o teclado sai da tela
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = !focused || !imeVisible,
+                        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.6f),
+                        exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.6f)
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(
+                                        if (error == null) Brush.linearGradient(listOf(CryoGlassColors.Ice, CryoGlassColors.Aurora))
+                                        else Brush.linearGradient(listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.12f)))
+                                    )
+                                    .clickable(enabled = error == null) { confirm() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    modifier = Modifier.size(22.dp),
+                                    painter = painterResource(R.drawable.ic_check),
+                                    contentDescription = stringResource(R.string.generic_confirm),
+                                    tint = if (error == null) Color(0xFF0B1220) else Color.White.copy(alpha = 0.4f)
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(Color.White.copy(alpha = 0.08f))
+                                    .border(1.dp, Color.White.copy(alpha = 0.25f), androidx.compose.foundation.shape.CircleShape)
+                                    .clickable { close() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    modifier = Modifier.size(18.dp),
+                                    painter = painterResource(R.drawable.ic_close),
+                                    contentDescription = stringResource(R.string.generic_cancel),
+                                    tint = Color.White.copy(alpha = 0.85f)
+                                )
+                            }
+                        }
+                    }
+                }
+                if (error != null) {
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFFFF8E9E),
+                        maxLines = 2
+                    )
+                }
+            }
+        }
+    }
+}

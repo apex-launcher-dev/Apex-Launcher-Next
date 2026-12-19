@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -127,7 +128,7 @@ fun ResultListLayout(
     modifier: Modifier = Modifier,
     classes: PlatformClasses,
     searchState: SearchAssetsState,
-    controllerHeight: Dp = 54.dp,
+    controllerHeight: Dp = 60.dp,
     controllerMinScale: Float = 0.9f,
     controllerMinAlpha: Float = 0.8f,
     onReload: () -> Unit = {},
@@ -181,7 +182,7 @@ fun ResultListLayout(
                     DiscoverGrid(
                         modifier = Modifier.fillMaxSize(),
                         state = listState,
-                        contentPadding = PaddingValues(start = 2.dp, end = 2.dp, top = 4.dp, bottom = 76.dp),
+                        contentPadding = PaddingValues(start = 2.dp, end = 2.dp, top = 4.dp, bottom = 84.dp),
                         classes = classes,
                         data = page.data,
                         swapToDownload = swapToDownload,
@@ -244,140 +245,169 @@ fun ResultListLayout(
     }
 }
 
+/** Páginas mostradas como botões: a primeira, a última e as vizinhas da atual (0 = reticências). */
+internal fun visiblePageNumbers(current: Int, total: Int, around: Int = 1): List<Int> {
+    if (total <= 0) return listOf(current.coerceAtLeast(1))
+    if (total <= 5 + around * 2) return (1..total).toList()
+    val result = ArrayList<Int>()
+    val from = (current - around).coerceAtLeast(2)
+    val to = (current + around).coerceAtMost(total - 1)
+    result += 1
+    if (from > 2) result += 0
+    for (n in from..to) result += n
+    if (to < total - 1) result += 0
+    result += total
+    return result
+}
+
+/**
+ * Paginação: botões redondos de anterior/próxima com texto, números das páginas próximas para
+ * pular direto e toque no "N / total" para digitar a página.
+ */
 @Composable
-private fun PageController(
+internal fun PageController(
     modifier: Modifier = Modifier,
     page: AssetsPage,
-    shape: Shape = MaterialTheme.shapes.large,
-    influencedByBackground: Boolean = true,
-    color: Color = cardColor(influencedByBackground),
-    contentColor: Color = onCardColor(),
-    blur: Int = AllSettings.backgroundBlur.state,
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
     onNavigatePage: (Int) -> Unit
 ) {
-    var editPageNumber by remember {
-        mutableStateOf(false)
-    }
+    var editPageNumber by remember { mutableStateOf(false) }
+    val canPrevious = page.pageNumber > 1
+    val canNext = !page.isLastPage
 
     @Composable
-    fun PageNumber(modifier: Modifier = Modifier) {
-        Box(
-            modifier = modifier,
-            contentAlignment = Alignment.CenterStart
+    fun StepButton(iconRes: Int, text: String, enabled: Boolean, iconFirst: Boolean, onClick: () -> Unit) {
+        Row(
+            modifier = Modifier
+                .height(38.dp)
+                .alpha(if (enabled) 1f else 0.35f)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .then(
+                    if (enabled) Modifier.background(Brush.horizontalGradient(listOf(CryoGlassColors.IceSoft, CryoGlassColors.Aurora)))
+                    else Modifier.background(Color.White.copy(alpha = 0.08f))
+                )
+                .clickable(enabled = enabled) {
+                    editPageNumber = false
+                    onClick()
+                }
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            AnimatedVisibility(
-                visible = editPageNumber,
-                enter = expandHorizontally() + fadeIn(),
-                exit = shrinkHorizontally() + fadeOut(),
-            ) {
-                var number by remember { mutableIntStateOf(page.pageNumber) }
-                var numberText by remember { mutableStateOf("${page.pageNumber}") }
-                //编辑页码
-                SmallOutlinedEditField(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(vertical = 2.dp)
-                        .padding(start = 2.dp, end = 8.dp)
-                        .width(72.dp),
-                    value = numberText,
-                    onValueChange = onValueChange@ { value ->
-                        if (page.totalPage <= 0) return@onValueChange
-                        val number0 = if (value.isEmptyOrBlank()) {
-                            1 //为了编辑体验，留空时视为1
-                        } else {
-                            value.toIntOrNull() ?: return@onValueChange
-                        }
-                        number = number0.coerceIn(1, page.totalPage)
-                        numberText = if (value.isEmptyOrBlank()) value else number.toString()
-                    },
-                    shape = MaterialTheme.shapes.medium,
-                    keyboardOptions = KeyboardOptions(
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            if (number != page.pageNumber) {
-                                onNavigatePage(number)
-                            }
-                            editPageNumber = false
-                        }
-                    ),
-                    singleLine = true
-                )
-            }
-
-            //页码
-            AnimatedVisibility(
-                visible = !editPageNumber,
-                enter = expandHorizontally() + fadeIn(),
-                exit = shrinkHorizontally() + fadeOut(),
-            ) {
-                Text(
-                    modifier = Modifier.padding(start = 16.dp),
-                    text = "${page.pageNumber} ",
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
+            val tint = if (enabled) CryoGlassColors.Deep else CryoGlassColors.Frost
+            if (iconFirst) Icon(modifier = Modifier.size(20.dp), painter = painterResource(iconRes), contentDescription = null, tint = tint)
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge.copy(shadow = null),
+                fontWeight = FontWeight.Black,
+                color = tint,
+                maxLines = 1
+            )
+            if (!iconFirst) Icon(modifier = Modifier.size(20.dp), painter = painterResource(iconRes), contentDescription = null, tint = tint)
         }
     }
 
-    Surface(
-        modifier = modifier.border(1.dp, com.russoviller.cryogenic.ui.components.cryoBorderBrush(), androidx.compose.foundation.shape.CircleShape),
-        shape = androidx.compose.foundation.shape.CircleShape,
-        color = CryoGlassColors.Deep.copy(alpha = 0.92f),
-        contentColor = CryoGlassColors.Frost
+    Row(
+        modifier = modifier
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(CryoGlassColors.Deep.copy(alpha = 0.94f))
+            .border(1.dp, com.russoviller.cryogenic.ui.components.cryoBorderBrush(), androidx.compose.foundation.shape.CircleShape)
+            .padding(horizontal = 6.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .padding(horizontal = 14.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
+        StepButton(
+            iconRes = R.drawable.ic_arrow_left_rounded,
+            text = stringResource(R.string.cryo_page_previous),
+            enabled = canPrevious,
+            iconFirst = true,
+            onClick = onPreviousPage
+        )
+
+        if (editPageNumber) {
+            var numberText by remember { mutableStateOf("${page.pageNumber}") }
+            fun confirm() {
+                val number = numberText.toIntOrNull()?.coerceIn(1, page.totalPage.coerceAtLeast(1))
+                editPageNumber = false
+                if (number != null && number != page.pageNumber) onNavigatePage(number)
+            }
+            SmallOutlinedEditField(
                 modifier = Modifier
-                    .clickable(enabled = !editPageNumber && page.totalPage > 0) {
-                        editPageNumber = true
-                    },
-                verticalAlignment = Alignment.CenterVertically
+                    .height(38.dp)
+                    .width(76.dp),
+                value = numberText,
+                onValueChange = { value ->
+                    if (value.isEmpty() || (value.length <= 5 && value.all { it.isDigit() })) numberText = value
+                },
+                shape = androidx.compose.foundation.shape.CircleShape,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                    imeAction = ImeAction.Go
+                ),
+                keyboardActions = KeyboardActions(onGo = { confirm() }, onDone = { confirm() }),
+                singleLine = true
+            )
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(Brush.horizontalGradient(listOf(CryoGlassColors.IceSoft, CryoGlassColors.Aurora)))
+                    .clickable { confirm() },
+                contentAlignment = Alignment.Center
             ) {
-                PageNumber(
-                    modifier = Modifier.fillMaxHeight()
-                )
-
-                Text(
-                    modifier = Modifier.padding(end = 16.dp),
-                    text = "/ ${page.totalPage}",
-                    style = MaterialTheme.typography.labelLarge
-                )
+                Icon(modifier = Modifier.size(18.dp), painter = painterResource(R.drawable.ic_check), contentDescription = null, tint = CryoGlassColors.Deep)
             }
-
-            IconButton(
-                enabled = page.pageNumber > 1, //不是第一页
-                onClick = {
-                    onPreviousPage()
-                    editPageNumber = false
+        } else {
+            visiblePageNumbers(page.pageNumber, page.totalPage).forEach { number ->
+                if (number == 0) {
+                    Text(
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                        text = "…",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = CryoGlassColors.Frost.copy(alpha = 0.6f)
+                    )
+                } else {
+                    val current = number == page.pageNumber
+                    Box(
+                        modifier = Modifier
+                            .height(34.dp)
+                            .widthIn(min = 34.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .then(
+                                if (current) Modifier.background(CryoGlassColors.Ice.copy(alpha = 0.22f))
+                                    .border(1.5.dp, CryoGlassColors.Ice, androidx.compose.foundation.shape.CircleShape)
+                                else Modifier.background(Color.White.copy(alpha = 0.06f))
+                            )
+                            .clickable {
+                                if (current) {
+                                    if (page.totalPage > 1) editPageNumber = true
+                                } else {
+                                    onNavigatePage(number)
+                                }
+                            }
+                            .padding(horizontal = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = number.toString(),
+                            style = MaterialTheme.typography.labelLarge.copy(shadow = null),
+                            fontWeight = if (current) FontWeight.Black else FontWeight.Bold,
+                            color = if (current) Color.White else CryoGlassColors.Frost.copy(alpha = 0.85f),
+                            maxLines = 1
+                        )
+                    }
                 }
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_left_rounded),
-                    contentDescription = stringResource(R.string.download_assets_result_previous_page)
-                )
-            }
-
-            IconButton(
-                enabled = !page.isLastPage, //不是最后一页
-                onClick = {
-                    onNextPage()
-                    editPageNumber = false
-                }
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_right_rounded),
-                    contentDescription = stringResource(R.string.download_assets_result_next_page)
-                )
             }
         }
+
+        StepButton(
+            iconRes = R.drawable.ic_arrow_right_rounded,
+            text = stringResource(R.string.cryo_page_next),
+            enabled = canNext,
+            iconFirst = false,
+            onClick = onNextPage
+        )
     }
 }
 

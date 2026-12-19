@@ -758,7 +758,9 @@ fun Background(
                             modifier = Modifier.fillMaxSize(),
                             refreshTrigger = viewModel.refreshTrigger,
                             volume = AllSettings.videoBackgroundVolume.state / 100f,
-                            useSurfaceView = onSurface
+                            useSurfaceView = onSurface,
+                            //mesma posição na tela de carregamento do jogo (e de volta)
+                            syncFile = com.russoviller.cryogenic.ui.screens.game.mainWallpaperSyncFile()
                         )
                     }
                 }
@@ -779,6 +781,11 @@ fun Background(
                         )
                     }
                 }
+            }
+            //sala da Hyoka: o wallpaper fica mais escuro
+            val dim = com.russoviller.cryogenic.ui.components.CryoInterface2.roomDim.floatValue
+            if (dim > 0f) {
+                Box(modifier = Modifier.fillMaxSize().drawBehind { drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = dim)) })
             }
         }
     }

@@ -39,8 +39,8 @@ object CryoDiscordPresence {
     private const val LARGE_IMAGE_KEY = "cryogenic"
     private const val LARGE_IMAGE_ASSET_ID = 1569439131594002493L
     private const val LARGE_IMAGE_TEXT = "Apex Launcher"
-    /** Botão do status: leva às versões do Launcher no GitHub. */
-    private const val DOWNLOAD_LABEL = "Baixar"
+    /** Botão do status: leva às versões do Launcher no GitHub (texto no idioma do Launcher). */
+    private const val DOWNLOAD_LABEL_FALLBACK = "Download"
     private const val DOWNLOAD_URL = "https://github.com/apex-launcher-dev/Apex-Launcher-Next/releases"
     private const val MIN_SEND_INTERVAL_MS = 4_500L
     private const val RATE_LIMIT_BACKOFF_MS = 20_000L
@@ -77,6 +77,25 @@ object CryoDiscordPresence {
             .looper
     )
     private var appContext: Context? = null
+    /**
+     * Contexto com o idioma escolhido no Launcher. O applicationContext nem sempre recebe o
+     * idioma do app (AppCompat só aplica nas telas antes do Android 13), então os textos
+     * enviados ao Discord saem da configuração da tela que chamou.
+     */
+    private var textContext: Context? = null
+
+    private fun captureTextContext(context: Context) {
+        val app = context.applicationContext
+        textContext = runCatching {
+            app.createConfigurationContext(android.content.res.Configuration(context.resources.configuration))
+        }.getOrDefault(app)
+    }
+
+    private fun localized(): Context? = textContext ?: appContext
+
+    private fun downloadLabel(): String =
+        runCatching { localized()?.getString(com.russoviller.cryogenic.R.string.cryo_discord_download_button) }
+            .getOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.take(32) ?: DOWNLOAD_LABEL_FALLBACK
     private var service: IDiscordRpcService? = null
     private var serviceBinder: IBinder? = null
     private var connection: IDiscordRpcConnection? = null
@@ -144,7 +163,7 @@ object CryoDiscordPresence {
     private fun listeningText(): String? {
         val song = listening ?: return null
         if (!showMusic()) return null
-        val ctx = appContext ?: return "Listening: $song"
+        val ctx = localized() ?: return "Listening: $song"
         return ctx.getString(com.russoviller.cryogenic.R.string.cryo_discord_listening, song)
     }
 
@@ -469,7 +488,9 @@ object CryoDiscordPresence {
     fun inLauncher(context: Context, launcherDetails: String, section: String) {
         lastLauncherSection = section
         val app = context.applicationContext
+        val localeContext = context
         main.post {
+            captureTextContext(localeContext)
             appContext = app
             handingOff = false
             wanted = true
@@ -488,7 +509,9 @@ object CryoDiscordPresence {
 
     fun playing(context: Context, playingDetails: String, playingState: String) {
         val app = context.applicationContext
+        val localeContext = context
         main.post {
+            captureTextContext(localeContext)
             appContext = app
             wanted = true
             inGame = true
@@ -663,7 +686,7 @@ object CryoDiscordPresence {
         if (withButton) {
             activity.put(
                 "buttons",
-                org.json.JSONArray().put(JSONObject().put("label", DOWNLOAD_LABEL).put("url", DOWNLOAD_URL))
+                org.json.JSONArray().put(JSONObject().put("label", downloadLabel()).put("url", DOWNLOAD_URL))
             )
         }
         val launcherImage = when (mode) {

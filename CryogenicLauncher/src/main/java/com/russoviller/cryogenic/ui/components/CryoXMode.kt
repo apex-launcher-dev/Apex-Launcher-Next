@@ -217,8 +217,49 @@ fun XModeMenu(
     /** Segunda página da asa direita (arrastando para a esquerda). */
     rightPageButtons: List<XModeButton> = emptyList(),
     /** Botão redondo no painel central, ao lado da marca (CryoMods do jogo). */
-    centerButton: XModeButton? = null
+    centerButton: XModeButton? = null,
+    /** API 4: aceita as skins/estilos dos CryoMods (não no editor de controles). */
+    allowMods: Boolean = true
 ) {
+    //API 4: skin do menu (menu/menu.json dos CryoMods ativos)
+    val skin = if (allowMods) com.russoviller.cryogenic.cmod.CmodSkins.skin else null
+    val skinItems = if (allowMods) com.russoviller.cryogenic.cmod.CmodSkins.items else emptyList()
+    val hasWidgets = allowMods && skinItems.any { it.widget != null }
+    if (allowMods) LaunchedEffect(visible) { com.russoviller.cryogenic.cmod.CmodSkins.menuVisible = visible }
+    val modulesLabel = skin?.modulesName?.ifEmpty { null } ?: skin?.name?.ifEmpty { null } ?: stringResource(com.russoviller.cryogenic.R.string.cryo_skin_modules)
+    val editHudLabel = stringResource(com.russoviller.cryogenic.R.string.cryo_hud_edit)
+    //botões do Launcher escondidos/renomeados pela skin (pelo id estável de cada um)
+    val hiddenIds = skin?.hide.orEmpty()
+    val renames = skin?.rename.orEmpty()
+    fun adjust(list: List<XModeButton>): List<XModeButton> = list.filter { it.id == null || it.id !in hiddenIds }.map { b ->
+        val name = b.id?.let { renames[it] }
+        if (name == null) b else XModeButton(b.iconRes, name, b.enabled, b.danger, b.active, b.onClick, b.panel, b.id, b.wide)
+    }
+    val extraButtons = buildList {
+        if (skinItems.isNotEmpty() && (skin == null || skin.layout < com.russoviller.cryogenic.cmod.api.CryoMenuStyle.LAYOUT_CARDS)) {
+            add(XModeButton(com.russoviller.cryogenic.R.drawable.ic_cryo_view_grid, modulesLabel, id = "cryo.skin_modules", panel = {
+                val panelTiles = rememberSkinTiles(
+                    items = emptyList(), skin = skin, onOpen = {},
+                    onOpenId = { XModePanelRequest.id = it },
+                    onEditHud = {
+                        com.russoviller.cryogenic.cmod.CmodSkins.editingHud = true
+                        closeScreen()
+                    }
+                )
+                SkinModulesPanel(skin, panelTiles)
+            }))
+        }
+        if (hasWidgets && (skin == null || skin.layout < com.russoviller.cryogenic.cmod.api.CryoMenuStyle.LAYOUT_CARDS)) {
+            add(XModeButton(com.russoviller.cryogenic.R.drawable.ic_edit_filled, editHudLabel, id = "cryo.edit_hud", onClick = {
+                com.russoviller.cryogenic.cmod.CmodSkins.editingHud = true
+                closeScreen()
+            }))
+        }
+    }
+    val leftButtons = adjust(leftButtons)
+    val rightButtons = adjust(rightButtons)
+    val rightPageButtons = adjust(rightPageButtons) + extraButtons
+    val centerButton = centerButton?.takeIf { it.id == null || it.id !in hiddenIds }
     var expanded by remember { mutableStateOf<XModeButton?>(null) }
     var expandedFromLeft by remember { mutableStateOf(true) }
     var peeking by remember { mutableStateOf(false) }
@@ -236,7 +277,44 @@ fun XModeMenu(
         XModePanelRequest.id = null
     }
     LaunchedEffect(expanded) { peeking = false }
-    val scrimAlpha by animateFloatAsState(if (peeking) 0f else 1f, tween(160), label = "scrim")
+    //API 4: estilo/menu dos CryoMods
+    val modStyle = com.russoviller.cryogenic.cmod.CmodMenuOverride.style?.style
+    val modRenderer = com.russoviller.cryogenic.cmod.CmodMenuOverride.renderer
+    val items = remember(leftButtons, rightButtons, rightPageButtons, centerButton) {
+        xmodeItems(leftButtons, rightButtons, rightPageButtons, centerButton)
+    }
+    //ordem da skin também nos layouts Lista/Grade/Barra
+    val orderedItems = if (skin == null || skin.order.isEmpty()) items else items.sortedBy { i -> skin.order.indexOf(i.id).let { if (it < 0) Int.MAX_VALUE else it } }
+    val context = LocalContext.current
+    LaunchedEffect(items) {
+        com.russoviller.cryogenic.cmod.CmodMenuOverride.entries = items.map { item ->
+            com.russoviller.cryogenic.cmod.api.CryoMenuEntry(
+                item.id, item.button.label,
+                com.russoviller.cryogenic.cmod.CmodMenuOverride.iconBitmap(context, item.button.iconRes),
+                item.group, item.button.panel != null, item.button.active, item.button.danger
+            )
+        } + com.russoviller.cryogenic.cmod.api.CryoMenuEntry("cryo.top", topLabel, null, com.russoviller.cryogenic.cmod.api.CryoMenuEntry.GROUP_TOP, false, false, true)
+    }
+    val openItem: (XModeItem) -> Unit = { item ->
+        if (item.button.panel != null) {
+            expandedFromLeft = item.group == com.russoviller.cryogenic.cmod.api.CryoMenuEntry.GROUP_LEFT
+            expanded = item.button
+        } else {
+            item.button.onClick?.invoke()
+        }
+    }
+    val openById: (String) -> Unit = { id ->
+        if (id == "cryo.top") onTopAction() else items.firstOrNull { it.id == id }?.let(openItem)
+    }
+    //pedido de abrir uma entrada (CryoGameApi.openMenu)
+    val pendingEntry = com.russoviller.cryogenic.cmod.CmodMenuOverride.openRequest
+    LaunchedEffect(visible, pendingEntry) {
+        if (visible && pendingEntry != null) {
+            com.russoviller.cryogenic.cmod.CmodMenuOverride.openRequest = null
+            if (pendingEntry.isNotEmpty()) openById(pendingEntry)
+        }
+    }
+    val scrimAlpha by animateFloatAsState(if (peeking) 0f else (modStyle?.scrim?.takeIf { it >= 0f }?.let { (it / 0.55f).coerceIn(0f, 1.8f) } ?: 1f), tween(160), label = "scrim")
     BackHandler(enabled = visible && expanded != null) { expanded = null }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -263,7 +341,80 @@ fun XModeMenu(
             else intro.animateTo(0f, tween(if (visible) 170 else 260, easing = LinearEasing))
         }
         val dockShown by remember { derivedStateOf { intro.value > 0f } }
-        if (dockShown || dockOpen) Box(
+        val modLayout = modStyle?.layout ?: com.russoviller.cryogenic.cmod.api.CryoMenuStyle.LAYOUT_DOCK
+        val modLabel = modStyle?.label ?: modeLabel
+        //skin com layout novo (Cards, Barra lateral, Colunas); um estilo de código com esses layouts
+        //ganha uma skin mínima com as cores dele
+        val skinForLayout = when {
+            !allowMods -> null
+            skin != null && skin.layout >= com.russoviller.cryogenic.cmod.api.CryoMenuStyle.LAYOUT_CARDS && (modStyle == null || modStyle.layout == skin.layout) -> skin
+            modStyle != null && modLayout >= com.russoviller.cryogenic.cmod.api.CryoMenuStyle.LAYOUT_CARDS -> remember(modStyle) { com.russoviller.cryogenic.cmod.CmodSkins.fromStyle(modStyle) }
+            else -> null
+        }
+        val tiles = rememberSkinTiles(
+            items = orderedItems.filter { it.id != "cryo.skin_modules" && it.id != "cryo.edit_hud" },
+            skin = skin ?: skinForLayout,
+            onOpen = openItem,
+            onOpenId = openById,
+            onEditHud = {
+                com.russoviller.cryogenic.cmod.CmodSkins.editingHud = true
+                closeScreen()
+            }
+        )
+        if (modRenderer == null && skinForLayout != null) {
+            AnimatedVisibility(
+                visible = dockOpen, modifier = Modifier.fillMaxSize(),
+                enter = fadeIn(tween(200)) + androidx.compose.animation.scaleIn(tween(240), initialScale = 0.94f),
+                exit = fadeOut(tween(150)) + androidx.compose.animation.scaleOut(tween(160), targetScale = 0.96f)
+            ) {
+                XModeSkinLayout(skinForLayout, tiles, modLabel, topLabel, onTopAction, closeScreen)
+            }
+        } else if (modRenderer != null) {
+            //menu inteiro de um CryoMod (View dele)
+            AnimatedVisibility(visible = dockOpen, enter = fadeIn(tween(180)), exit = fadeOut(tween(140)), modifier = Modifier.fillMaxSize()) {
+                val activity = remember(context) { context.findActivity() }
+                val host = remember(items, modRenderer) {
+                    com.russoviller.cryogenic.cmod.CmodMenuOverride.Host(
+                        activity ?: (context as android.app.Activity),
+                        com.russoviller.cryogenic.cmod.CmodMenuOverride.entries,
+                        onOpen = openById,
+                        onClose = closeScreen
+                    )
+                }
+                androidx.compose.ui.viewinterop.AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { _ ->
+                        runCatching { modRenderer.renderer.createMenu(host) }.getOrNull()
+                            ?: android.widget.FrameLayout(context)
+                    },
+                    onRelease = { runCatching { modRenderer.renderer.onMenuClosed() } }
+                )
+            }
+        } else if (modLayout == com.russoviller.cryogenic.cmod.api.CryoMenuStyle.LAYOUT_LIST) {
+            AnimatedVisibility(
+                visible = dockOpen, modifier = Modifier.align(Alignment.CenterStart),
+                enter = fadeIn(tween(200)) + androidx.compose.animation.slideInHorizontally(tween(260)) { -it / 2 },
+                exit = fadeOut(tween(150)) + androidx.compose.animation.slideOutHorizontally(tween(180)) { -it / 2 }
+            ) {
+                XModeListLayout(orderedItems, modStyle, modLabel, topLabel, onTopAction, openItem)
+            }
+        } else if (modLayout == com.russoviller.cryogenic.cmod.api.CryoMenuStyle.LAYOUT_GRID) {
+            AnimatedVisibility(
+                visible = dockOpen, modifier = Modifier.align(Alignment.Center),
+                enter = fadeIn(tween(200)) + androidx.compose.animation.scaleIn(tween(240), initialScale = 0.9f),
+                exit = fadeOut(tween(150)) + androidx.compose.animation.scaleOut(tween(160), targetScale = 0.94f)
+            ) {
+                XModeGridLayout(orderedItems, modStyle, modLabel, topLabel, onTopAction, openItem)
+            }
+        } else if (modLayout == com.russoviller.cryogenic.cmod.api.CryoMenuStyle.LAYOUT_BAR) {
+            AnimatedVisibility(
+                visible = dockOpen, modifier = Modifier.align(Alignment.BottomCenter),
+                enter = fadeIn(tween(200)) + slideInVertically(tween(260)) { it },
+                exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it }
+            ) {
+                XModeBarLayout(orderedItems, modStyle, modLabel, onTopAction, openItem)
+            }
+        } else if (dockShown || dockOpen) Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .widthIn(max = 860.dp)
@@ -278,7 +429,7 @@ fun XModeMenu(
                 rightButtons = rightButtons,
                 rightPageButtons = rightPageButtons,
                 centerButton = centerButton,
-                modeLabel = modeLabel,
+                modeLabel = modLabel,
                 onOpen = { button, fromLeft ->
                     if (button.panel != null) {
                         expandedFromLeft = fromLeft
@@ -345,7 +496,9 @@ fun XModeMenu(
 @Composable
 private fun XModePanel(button: XModeButton, peeking: Boolean, onClose: () -> Unit) {
     val liquid = CryoLiquid.on
-    val shape = if (liquid) RoundedCornerShape(28.dp) else cryoChamferShape(20.dp)
+    val modRadius = com.russoviller.cryogenic.cmod.CmodMenuOverride.style?.style?.cornerRadiusDp?.takeIf { it >= 0f }
+    val shape = if (modRadius != null) RoundedCornerShape(modRadius.coerceIn(4f, 40f).dp)
+        else if (liquid) RoundedCornerShape(28.dp) else cryoChamferShape(20.dp)
     val surface by animateFloatAsState(if (peeking) 0f else 1f, tween(160), label = "surface")
     val content by animateFloatAsState(if (peeking) 0.42f else 1f, tween(160), label = "content")
     Column(

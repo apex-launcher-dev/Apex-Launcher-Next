@@ -873,6 +873,7 @@ private fun ModsActionsHeader(
                 .padding(horizontal = 8.dp)
                 .padding(top = 4.dp)
         ) {
+            Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -966,11 +967,64 @@ private fun ModsActionsHeader(
                     singleLine = true
                 )
 
-                AnimatedVisibility(
-                    modifier = Modifier.height(IntrinsicSize.Min),
-                    visible = isModsSelected
+                Spacer(modifier = Modifier.width(6.dp))
+
+                val scrollState = rememberScrollState()
+                LaunchedEffect(Unit) {
+                    scrollState.scrollTo(scrollState.maxValue)
+                }
+                Row(
+                    modifier = Modifier
+                        .fadeEdge(
+                            state = scrollState,
+                            length = 32.dp,
+                            direction = EdgeDirection.Horizontal
+                        )
+                        .widthIn(max = this@BoxWithConstraints.maxWidth / 2)
+                        .horizontalScroll(scrollState),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row {
+                    val taskBuilder = rememberMultipleUriImportTaskBuilder(
+                        id = "ContentManager.Mods.Import",
+                        targetDir = modsDir,
+                        checkExtension = listOf("jar"),
+                        submitError = submitError,
+                        onImported = refresh
+                    )
+                    ImportMultipleFileButton(
+                        extension = "jar",
+                        progressUris = { uris ->
+                            TaskSystem.submitTask(
+                                taskBuilder(uris)
+                            )
+                        }
+                    )
+
+                    IconTextButton(
+                        onClick = swapToDownload,
+                        painter = painterResource(R.drawable.ic_download_2_filled),
+                        text = stringResource(R.string.generic_download)
+                    )
+
+                    CryoIconButton(
+                        onClick = refresh
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_refresh),
+                            contentDescription = stringResource(R.string.generic_refresh)
+                        )
+                    }
+                }
+            }
+
+            //Ações dos mods selecionados numa linha própria: antes dividiam a mesma linha com a
+            //pesquisa e o campo de texto ficava minúsculo ao selecionar um mod.
+            AnimatedVisibility(visible = isModsSelected) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                         if (hasModLoader && canUpdate) {
                             CryoIconButton(
                                 onClick = onUpdateMods
@@ -1011,65 +1065,8 @@ private fun ModsActionsHeader(
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(6.dp))
-
-                        VerticalDivider(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .padding(vertical = 12.dp),
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                        )
-                    }
                 }
-
-                Spacer(modifier = Modifier.width(6.dp))
-
-                val scrollState = rememberScrollState()
-                LaunchedEffect(Unit) {
-                    scrollState.scrollTo(scrollState.maxValue)
-                }
-                Row(
-                    modifier = Modifier
-                        .fadeEdge(
-                            state = scrollState,
-                            length = 32.dp,
-                            direction = EdgeDirection.Horizontal
-                        )
-                        .widthIn(max = this@BoxWithConstraints.maxWidth / (if (isModsSelected) 3 else 2))
-                        .horizontalScroll(scrollState),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val taskBuilder = rememberMultipleUriImportTaskBuilder(
-                        id = "ContentManager.Mods.Import",
-                        targetDir = modsDir,
-                        checkExtension = listOf("jar"),
-                        submitError = submitError,
-                        onImported = refresh
-                    )
-                    ImportMultipleFileButton(
-                        extension = "jar",
-                        progressUris = { uris ->
-                            TaskSystem.submitTask(
-                                taskBuilder(uris)
-                            )
-                        }
-                    )
-
-                    IconTextButton(
-                        onClick = swapToDownload,
-                        painter = painterResource(R.drawable.ic_download_2_filled),
-                        text = stringResource(R.string.generic_download)
-                    )
-
-                    CryoIconButton(
-                        onClick = refresh
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_refresh),
-                            contentDescription = stringResource(R.string.generic_refresh)
-                        )
-                    }
-                }
+            }
             }
         }
     }

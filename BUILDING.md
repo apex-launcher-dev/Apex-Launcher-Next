@@ -41,3 +41,7 @@ Every update to the source code on `main` builds the debug APKs (arm64-v8a, arme
 ## Launcher Mods (.cmod)
 
 To make mods for the launcher itself, see [`CryoMod-Tutorial.txt`](CryoMod-Tutorial.txt), the [`cmod-sdk`](cmod-sdk) folder and the ready-made example [`CryoMod-Example.cmod`](CryoMod-Example.cmod).
+
+## CryoBridge (client side of CryoMods)
+
+`CryogenicLauncher/src/main/assets/components/launcher/CryoBridge.jar` is built from [`CryogenicLauncher/bridge-src`](CryogenicLauncher/bridge-src): the `-javaagent` that runs the client side of CryoMods (API 4) inside Minecraft Java (Mojang names → runtime names, method hooks, drawing layers, link with the launcher). Rebuild it with `CryogenicLauncher/bridge-src/build.sh` (JDK 11+ and the ASM 9.10.1 jars from the Gradle cache, or `ASM_DIR=`). ASM is bundled under `com.russoviller.cryogenic.shaded.asm` so it never clashes with Fabric/Forge.

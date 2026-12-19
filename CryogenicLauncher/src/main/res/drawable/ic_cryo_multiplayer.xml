@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Multiplayer: três bonecos lado a lado (o do meio um pouco maior, na frente) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- boneco da esquerda -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5,6.6m-2.1,0a2.1,2.1 0,1 1,4.2 0a2.1,2.1 0,1 1,-4.2 0" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M1,16.6C1,13.9 2.8,11.8 5,11.8C6,11.8 6.9,12.2 7.6,12.9C7,14 6.7,15.2 6.7,16.6L6.7,18.2L2,18.2C1.45,18.2 1,17.75 1,17.2Z" />
+    <!-- boneco da direita -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M19,6.6m-2.1,0a2.1,2.1 0,1 1,4.2 0a2.1,2.1 0,1 1,-4.2 0" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M23,16.6C23,13.9 21.2,11.8 19,11.8C18,11.8 17.1,12.2 16.4,12.9C17,14 17.3,15.2 17.3,16.6L17.3,18.2L22,18.2C22.55,18.2 23,17.75 23,17.2Z" />
+    <!-- boneco do meio -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,6.4m-2.7,0a2.7,2.7 0,1 1,5.4 0a2.7,2.7 0,1 1,-5.4 0" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8.2,17.3C8.2,13.9 9.9,11.2 12,11.2C14.1,11.2 15.8,13.9 15.8,17.3L15.8,19C15.8,19.55 15.35,20 14.8,20L9.2,20C8.65,20 8.2,19.55 8.2,19Z" />
+</vector>

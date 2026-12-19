@@ -145,13 +145,16 @@ fun SearchFilter(
     extraFilter: (LazyListScope.() -> Unit)? = null,
     /** Cryo Discover: busca e ordem ficam na barra de comando, não repetem aqui. */
     showName: Boolean = true,
-    showSort: Boolean = true
+    showSort: Boolean = true,
+    /** Itens no topo da mesma lista (painel lateral: ações, plataforma e ordem rolam juntos). */
+    header: (LazyListScope.() -> Unit)? = null
 ) {
     LazyColumn(
         modifier = modifier,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        header?.invoke(this@LazyColumn)
         if (showName) item {
             SuggestionsText(
                 value = searchName,
@@ -183,7 +186,19 @@ fun SearchFilter(
             )
         }
 
-        item {
+        if (!showName) item {
+            //Cryo Discover: versão no mesmo estilo das outras seções do painel
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DiscoverSectionTitle(text = stringResource(R.string.download_assets_filter_game_version))
+                DiscoverVersionField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = gameVersion,
+                    onValueChange = onGameVersionChange,
+                    suggestions = searchedVersions,
+                    onSearch = onSearch
+                )
+            }
+        } else item {
             SuggestionsText(
                 value = gameVersion,
                 onValueChange = onGameVersionChange,

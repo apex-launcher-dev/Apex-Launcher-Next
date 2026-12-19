@@ -20,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
 internal object VersionThumbs {
     private const val MAX_SIDE = 480
     private val memory = ConcurrentHashMap<String, File>()
+    private val stills = ConcurrentHashMap<String, File>()
     private val locks = ConcurrentHashMap<String, Any>()
 
     private fun dir(): File = File(PathManager.DIR_CACHE, "version_thumbs").apply { mkdirs() }
@@ -31,6 +32,61 @@ internal object VersionThumbs {
 
     /** Miniatura já pronta (sem tocar no disco), ou null. */
     fun cached(stamp: String): File? = memory[stamp]
+
+    /** Quadro parado já pronto (sem tocar no disco), ou null. */
+    fun cachedStill(stamp: String): File? = stills[stamp]
+
+    /**
+     * Imagem parada e pequena: para GIF/WebP animado é o primeiro quadro (aparece na hora enquanto
+     * a animação, que é pesada, carrega por cima); para as outras é a própria miniatura.
+     * Chamar fora da thread principal.
+     */
+    fun still(source: File, stamp: String): File {
+        stills[stamp]?.let { return it }
+        val shown = resolve(source, stamp)
+        if (shown != source || !isAnimated(source)) {
+            stills[stamp] = shown
+            return shown
+        }
+        val lock = locks.getOrPut(stamp) { Any() }
+        synchronized(lock) {
+            stills[stamp]?.let { return it }
+            val result = runCatching { buildStill(source, stamp) }.getOrNull() ?: source
+            stills[stamp] = result
+            return result
+        }
+    }
+
+    private fun buildStill(source: File, stamp: String): File? {
+        val out = File(dir(), hash(stamp) + ".still.webp")
+        if (out.isFile && out.length() > 0) return out
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(source.absolutePath, bounds)
+        val w = bounds.outWidth
+        val h = bounds.outHeight
+        if (w <= 0 || h <= 0) return null
+        var sample = 1
+        while (maxOf(w, h) / (sample * 2) >= MAX_SIDE) sample *= 2
+        //BitmapFactory lê só o primeiro quadro do GIF/WebP animado
+        val bmp = BitmapFactory.decodeFile(source.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        return writeWebp(bmp, out)
+    }
+
+    private fun writeWebp(bmp: Bitmap, out: File): File? {
+        val tmp = File(out.parentFile, out.name + ".tmp")
+        val ok = tmp.outputStream().buffered().use { stream ->
+            @Suppress("DEPRECATION")
+            val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
+            bmp.compress(format, 88, stream)
+        }
+        bmp.recycle()
+        if (!ok || !tmp.renameTo(out)) {
+            tmp.delete()
+            return null
+        }
+        cleanup(keep = out)
+        return out
+    }
 
     /**
      * Arquivo para mostrar: a miniatura (gerando se preciso) ou o próprio arquivo quando ele é
@@ -79,19 +135,7 @@ internal object VersionThumbs {
                 .also { if (it !== decoded) decoded.recycle() }
         } else decoded
 
-        val tmp = File(out.parentFile, out.name + ".tmp")
-        val ok = tmp.outputStream().buffered().use { stream ->
-            @Suppress("DEPRECATION")
-            val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
-            bmp.compress(format, 88, stream)
-        }
-        bmp.recycle()
-        if (!ok || !tmp.renameTo(out)) {
-            tmp.delete()
-            return null
-        }
-        cleanup(keep = out)
-        return out
+        return writeWebp(bmp, out)
     }
 
     /** Apaga miniaturas antigas (o cache não cresce sem limite). */

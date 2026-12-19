@@ -231,6 +231,10 @@ object CryoInterface2 {
     /** Fator do som dos wallpapers (0..1): abaixa junto com a tela escurecendo e volta no fim. */
     val audioScale = mutableFloatStateOf(1f)
 
+    /** Sala da Hyoka: escurece o wallpaper (0..1) e abaixa o som dele (multiplicador do volume). */
+    val roomDim = mutableFloatStateOf(0f)
+    val roomDuck = mutableFloatStateOf(1f)
+
     /** Tempo da cutscene em segundos (lido na hora de desenhar, sem recompor). */
     val time = mutableFloatStateOf(0f)
 

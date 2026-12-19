@@ -189,3 +189,12 @@ LOCAL_SRC_FILES := flite_cmu_us_kal16.c
 include $(BUILD_SHARED_LIBRARY)
 
 LOCAL_PATH := $(HERE_PATH)
+
+# Complemento da API C do SPIRV-Tools para o SPV do LWJGL (Minecraft 26.4+ valida o SPIR-V).
+# Depende do libshaderc.so do LWJGL (o stub só existe para o link e não vai para o APK).
+include $(CLEAR_VARS)
+LOCAL_MODULE := cryo_spirv_tools
+LOCAL_SRC_FILES := spirv_tools_shim/spirv_tools_shim.c
+LOCAL_CFLAGS := -O2 -fvisibility=hidden
+LOCAL_LDFLAGS := -Wl,--no-as-needed $(LOCAL_PATH)/spirv_tools_shim/stub/$(TARGET_ARCH_ABI)/libshaderc.so
+include $(BUILD_SHARED_LIBRARY)

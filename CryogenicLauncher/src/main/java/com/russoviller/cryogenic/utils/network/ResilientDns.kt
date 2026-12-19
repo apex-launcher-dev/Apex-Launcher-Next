@@ -57,6 +57,10 @@ object ResilientDns : Dns {
             .build()
     }
 
+    private val dohQuickClient by lazy {
+        dohClient.newBuilder().callTimeout(2500, TimeUnit.MILLISECONDS).build()
+    }
+
     /**
      * 公共 DoH 服务的查询地址模板（均为 dns-json 响应格式）
      * 按优先级排序，靠前的优先尝试
@@ -67,12 +71,40 @@ object ResilientDns : Dns {
         "https://223.5.5.5/resolve?name=%s&type=A" //AliDNS
     )
 
+    /**
+     * Domínios em que o DNS da operadora às vezes responde um endereço errado/bloqueado (visto no Brasil
+     * com o Ely.by): aqui o endereço do DoH vem primeiro e o do sistema fica de reserva, assim a conexão
+     * tenta o IP certo antes de esgotar o tempo.
+     */
+    private val dohFirstSuffixes = listOf("ely.by")
+
+    private fun prefersDoh(hostname: String): Boolean =
+        dohFirstSuffixes.any { hostname.equals(it, ignoreCase = true) || hostname.endsWith(".$it", ignoreCase = true) }
+
     override fun lookup(hostname: String): List<InetAddress> {
+        if (prefersDoh(hostname)) {
+            val viaDoh = runCatching { dohResolve(hostname, quick = true) }.getOrNull().orEmpty()
+            val viaSystem = runCatching { Dns.SYSTEM.lookup(hostname) }.getOrNull().orEmpty()
+            //só IPv4 primeiro: redes sem IPv6 de verdade travam tentando o IPv6
+            val merged = (viaDoh + viaSystem).distinctBy { it.hostAddress }
+                .sortedBy { if (it is java.net.Inet4Address) 0 else 1 }
+            if (merged.isNotEmpty()) {
+                if (viaSystem.isNotEmpty() && viaDoh.isNotEmpty() && viaSystem.none { s -> viaDoh.any { it.hostAddress == s.hostAddress } }) {
+                    Logger.warning(TAG, "System DNS for $hostname differs from DoH (${viaSystem.joinToString { it.hostAddress ?: "?" }}), using DoH first")
+                }
+                return merged
+            }
+            throw UnknownHostException("Unable to resolve $hostname")
+        }
         try {
             return Dns.SYSTEM.lookup(hostname)
         } catch (e: Exception) {
             Logger.warning(TAG, "System DNS resolution failed for $hostname, falling back to DoH: ${e.message}")
         }
+        return dohResolve(hostname)
+    }
+
+    private fun dohResolve(hostname: String, quick: Boolean = false): List<InetAddress> {
 
         //命中缓存，避免对同一域名频繁发起 DoH 查询
         cache[hostname]?.let { (addresses, timestamp) ->
@@ -83,9 +115,10 @@ object ResilientDns : Dns {
         }
 
         var lastError: Exception? = null
-        for (template in dohProviders) {
+        //rápido: só os dois primeiros serviços e no máximo ~2,5 s cada (para não atrasar a conexão)
+        for (template in if (quick) dohProviders.take(2) else dohProviders) {
             try {
-                val addresses = dohLookup(template.format(hostname))
+                val addresses = dohLookup(template.format(hostname), if (quick) dohQuickClient else dohClient)
                 if (addresses.isNotEmpty()) {
                     Logger.info(
                         TAG,
@@ -109,13 +142,13 @@ object ResilientDns : Dns {
      * 通过 dns-json 格式的 DoH 服务解析域名
      * @return 解析出的地址列表，无有效记录时返回空列表
      */
-    private fun dohLookup(url: String): List<InetAddress> {
+    private fun dohLookup(url: String, client: OkHttpClient = dohClient): List<InetAddress> {
         val request = Request.Builder()
             .url(url)
             .header("accept", "application/dns-json")
             .build()
 
-        dohClient.newCall(request).execute().use { response ->
+        client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("DoH request failed: HTTP ${response.code}")
 
             val json = JSONObject(response.body.string())

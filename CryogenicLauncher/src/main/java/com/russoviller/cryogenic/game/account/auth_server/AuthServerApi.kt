@@ -26,7 +26,7 @@ import com.russoviller.cryogenic.game.account.Account
 import com.russoviller.cryogenic.game.account.auth_server.models.AuthRequest
 import com.russoviller.cryogenic.game.account.auth_server.models.AuthResult
 import com.russoviller.cryogenic.game.account.auth_server.models.Refresh
-import com.russoviller.cryogenic.path.GLOBAL_CLIENT
+import com.russoviller.cryogenic.path.AUTH_CLIENT
 import com.russoviller.cryogenic.utils.logging.Logger
 import com.russoviller.cryogenic.utils.network.safeBodyAsJson
 import com.russoviller.cryogenic.utils.network.safeBodyAsText
@@ -145,7 +145,7 @@ class AuthServerApi(private var baseUrl: String) {
 
         return withContext(Dispatchers.IO) {
             try {
-                val response = GLOBAL_CLIENT.post("$baseUrl/authserver/validate") {
+                val response = AUTH_CLIENT.post("$baseUrl/authserver/validate") {
                     contentType(ContentType.Application.Json)
                     setBody(
                         Gson().toJson(
@@ -172,7 +172,7 @@ class AuthServerApi(private var baseUrl: String) {
 
     private suspend fun requestAuth(data: String, url: String): AuthResult = withContext(Dispatchers.IO) {
         try {
-            val response = GLOBAL_CLIENT.post(baseUrl + url) {
+            val response = AUTH_CLIENT.post(baseUrl + url) {
                 contentType(ContentType.Application.Json)
                 setBody(data)
             }
@@ -207,7 +207,7 @@ class AuthServerApi(private var baseUrl: String) {
 }
 
 suspend fun getAuthServeInfo(url: String): String? = withContext(Dispatchers.IO) {
-    val response = GLOBAL_CLIENT.get(url)
+    val response = AUTH_CLIENT.get(url)
     if (response.status == HttpStatusCode.OK) {
         response.safeBodyAsText()
     } else {

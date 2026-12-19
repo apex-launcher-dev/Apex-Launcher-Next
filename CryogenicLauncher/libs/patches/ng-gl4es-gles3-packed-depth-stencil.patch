@@ -1,0 +1,53 @@
+NG-GL4ES (MIT, https://github.com/BZLZHH/NG-GL4ES) v0.4.5 @ 6e153a1, patched for Cryogenic Launcher r1.9.0.
+The libng_gl4es.so files in ../NG-GL4ES-release.aar were rebuilt from that commit with this patch
+(NDK r28c, ANDROID_PLATFORM=26, Release). Fixes GL_FRAMEBUFFER_UNSUPPORTED for packed
+depth-stencil render targets (RenderTarget.enableStencil, e.g. Ponder/Create) on GLES 3 drivers
+that do not list GL_OES_packed_depth_stencil / GL_OES_depth_texture.
+
+diff --git a/src/gl/framebuffers.c b/src/gl/framebuffers.c
+index 3d56b6e..5391785 100644
+--- a/src/gl/framebuffers.c
++++ b/src/gl/framebuffers.c
+@@ -744,7 +744,14 @@ void APIENTRY_GL4ES gl4es_glFramebufferTexture2D(GLenum target, GLenum attachmen
+                 }
+             }
+             // bind the stencil texture...
+-            gles_glFramebufferTexture2D(ntarget, attachment, GL_TEXTURE_2D, texture, level);
++            if (hardext.esversion >= 3 && tex && tex->format == GL_DEPTH_STENCIL) {
++                // packed depth-stencil texture: attach it as one depth-stencil image. Attaching the
++                // same texture to DEPTH and then STENCIL is valid GL, but several GLES drivers report
++                // GL_FRAMEBUFFER_UNSUPPORTED for it; DEPTH_STENCIL_ATTACHMENT is the same result.
++                gles_glFramebufferTexture2D(ntarget, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, texture, level);
++            } else {
++                gles_glFramebufferTexture2D(ntarget, attachment, GL_TEXTURE_2D, texture, level);
++            }
+         } else {
+             // let's create a renderbuffer and attach it instead of the (presumably) stencil texture
+             if (tex && !tex->renderstencil) {
+diff --git a/src/glx/hardext.c b/src/glx/hardext.c
+index 7edb6aa..77ba290 100644
+--- a/src/glx/hardext.c
++++ b/src/glx/hardext.c
+@@ -365,6 +365,22 @@ void GetHardwareExtensions(int notest) {
+         S("GL_OES_depth_texture ", depthtex, 1);
+         S("GL_OES_texture_stencil8 ", stenciltex, 1);
+     }
++    if (hardext.esversion >= 3) {
++        // GLES 3.0 core: packed depth-stencil (DEPTH24_STENCIL8 / DEPTH32F_STENCIL8), 24-bit depth,
++        // depth textures, uint indices and RGBA8. Many GLES 3 drivers no longer list the old OES
++        // extensions; without this, a packed depth-stencil texture ended up as separate depth and
++        // stencil renderbuffers and the FBO became GL_FRAMEBUFFER_UNSUPPORTED (stencil render
++        // targets, e.g. NeoForge RenderTarget.enableStencil() used by Ponder/Create).
++        if (!hardext.depthstencil) SHUT_LOGD("GLES3 core: packed depth-stencil enabled without GL_OES_packed_depth_stencil\n");
++        hardext.depthstencil = 1;
++        hardext.depth24 = 1;
++        hardext.elementuint = 1;
++        hardext.rgba8 = 1;
++        if (!globals4es.nodepthtex) {
++            if (!hardext.depthtex) SHUT_LOGD("GLES3 core: depth textures enabled without GL_OES_depth_texture\n");
++            hardext.depthtex = 1;
++        }
++    }
+     S("GL_OES_draw_texture ", drawtex, 1);
+     S("GL_EXT_texture_rg ", rgtex, 1);
+     if (globals4es.floattex) {

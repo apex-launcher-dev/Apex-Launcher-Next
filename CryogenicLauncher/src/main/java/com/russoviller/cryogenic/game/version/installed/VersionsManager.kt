@@ -189,12 +189,35 @@ object VersionsManager {
     }
 
     /** Gera em segundo plano as miniaturas das imagens das versões (a tela de versões já abre com elas prontas). */
+    /**
+     * Prepara as imagens dos cartões assim que a lista é lida: miniatura, quadro parado (GIF),
+     * cor do cartão e a imagem já decodificada na memória do Coil. Assim a tela de versões abre
+     * com as imagens prontas, sem esperar carregar cartão por cartão.
+     */
     private fun prewarmThumbs(list: List<Version>) {
         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            list.forEach { version ->
+            val context = runCatching { com.russoviller.cryogenic.context.GlobalContext }.getOrNull()
+            val loader = context?.let { runCatching { coil3.SingletonImageLoader.get(it) }.getOrNull() }
+            //a versão em uso primeiro (é a que aparece na tela inicial)
+            val current = _currentVersion.value?.getVersionName()
+            list.sortedByDescending { it.getVersionName() == current }.forEach { version ->
                 runCatching {
                     val file = version.getVersionIconFile()
-                    if (file.isFile) VersionThumbs.resolve(file, "${file.absolutePath}:${file.lastModified()}:${file.length()}")
+                    if (!file.isFile) return@runCatching
+                    val stamp = "${file.absolutePath}:${file.lastModified()}:${file.length()}"
+                    val shown = VersionThumbs.resolve(file, stamp)
+                    val still = VersionThumbs.still(file, stamp)
+                    com.russoviller.cryogenic.ui.screens.content.elements.prewarmVersionAccent(file, stamp)
+                    if (context != null && loader != null) {
+                        val stillKey = coil3.memory.MemoryCache.Key("vstill:$stamp")
+                        if (still != shown && loader.memoryCache?.get(stillKey) == null) {
+                            loader.execute(com.russoviller.cryogenic.ui.screens.content.elements.versionImageRequest(context, still, "vstill:$stamp"))
+                        }
+                        //o GIF/WebP animado não vai para a memória antes (é pesado); só a miniatura parada
+                        if (shown == still && loader.memoryCache?.get(coil3.memory.MemoryCache.Key("vthumb:$stamp")) == null) {
+                            loader.execute(com.russoviller.cryogenic.ui.screens.content.elements.versionImageRequest(context, shown, "vthumb:$stamp"))
+                        }
+                    }
                 }
             }
         }

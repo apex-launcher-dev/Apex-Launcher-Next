@@ -35,6 +35,8 @@ class LibPath {
 
         @JvmField val MIO_LIB_PATCHER = File(LAUNCHER_COMPONENTS, "MioLibPatcher.jar")
         @JvmField val MIO_LAUNCH_WRAPPER = File(LAUNCHER_COMPONENTS, "MioLaunchWrapper.jar")
+        /** Ponte dos CryoMods dentro do Minecraft Java (API 4: lado cliente). Fonte em bridge-src/. */
+        @JvmField val CRYO_BRIDGE = File(LAUNCHER_COMPONENTS, "CryoBridge.jar")
         /**
          * [Github](https://github.com/bangbang93/forge-install-bootstrapper)
          */

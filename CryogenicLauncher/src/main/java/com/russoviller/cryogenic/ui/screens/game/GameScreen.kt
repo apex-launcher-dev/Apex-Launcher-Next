@@ -486,10 +486,7 @@ private class GameViewModel(
             )
             HudAction.Keyboard -> if (pressed) onKeyEvent(ClickEvent(ClickEvent.Type.LauncherEvent, LAUNCHER_EVENT_SWITCH_IME), true)
             HudAction.Menu -> if (pressed) onKeyEvent(ClickEvent(ClickEvent.Type.LauncherEvent, LAUNCHER_EVENT_SWITCH_MENU), true)
-            HudAction.MouseMode -> if (pressed) {
-                val next = if (AllSettings.mouseControlMode.getValue() == MouseControlMode.CLICK) MouseControlMode.SLIDE else MouseControlMode.CLICK
-                AllSettings.mouseControlMode.save(next)
-            }
+            HudAction.MouseMode -> if (pressed) com.russoviller.cryogenic.ui.control.mouse.SpecialMouse.toggle()
             is HudAction.Text -> if (pressed) onKeyEvent(ClickEvent(ClickEvent.Type.SendText, action.text), true)
             is HudAction.Layer, HudAction.HideHud -> {}
         }
@@ -763,6 +760,13 @@ fun GameScreen(
         cursorMode == CURSOR_DISABLED
     }
 
+    //CryoMod pediu para abrir o menu Cryo-Mode (API 4: openMenu)
+    LaunchedEffect(com.russoviller.cryogenic.cmod.CmodMenuOverride.openRequest) {
+        if (com.russoviller.cryogenic.cmod.CmodMenuOverride.openRequest != null && !viewModel.isEditingAny) {
+            viewModel.gameMenuState = MenuState.SHOW
+        }
+    }
+
     //player de música flutuante pediu para abrir o painel "Música"
     LaunchedEffect(CryoMusicUi.openMenuPending) {
         if (CryoMusicUi.openMenuPending) {
@@ -780,6 +784,20 @@ fun GameScreen(
         eventViewModel.sendEvent(EventViewModel.Event.Game.KeyHandle(allowKeyHandle))
     }
 
+    //Multiplayer Terracotta: menu da sala (criar/entrar) dentro do jogo
+    val terracottaViewModel = com.russoviller.cryogenic.ui.screens.game.multiplayer.rememberTerracottaViewModel(
+        keyTag = gameHandler.toString() + "_Terracotta",
+        gameHandler = gameHandler,
+        eventViewModel = eventViewModel,
+        getUserName = getAccountName
+    )
+    com.russoviller.cryogenic.ui.screens.game.multiplayer.TerracottaOperation(
+        viewModel = terracottaViewModel,
+        onShowToast = { text, duration ->
+            eventViewModel.sendToast(text, duration)
+        }
+    )
+
     SendKeycodeOperation(
         operation = viewModel.sendKeycodeState,
         onChange = { viewModel.sendKeycodeState = it },
@@ -789,7 +807,10 @@ fun GameScreen(
     ForceCloseOperation(
         operation = viewModel.forceCloseState,
         onChange = { viewModel.forceCloseState = it },
-        onForceClose = onForceCloseGame,
+        onForceClose = {
+            com.russoviller.cryogenic.terracotta.Terracotta.setWaiting(false)
+            onForceCloseGame()
+        },
         text = stringResource(R.string.game_menu_option_force_close_text)
     )
 
@@ -825,6 +846,9 @@ fun GameScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         val screenSize = rememberBoxSize()
+
+        //wallpaper da tela inicial enquanto o jogo ainda não desenhou nada (por baixo dos controles)
+        GameLoadingWallpaper(gameRendering = gameRendering, modifier = Modifier.fillMaxSize())
 
         if (!viewModel.isEditingAny) {
             if (AllSettings.gamepadControl.state) {
@@ -1000,7 +1024,12 @@ fun GameScreen(
                 eventViewModel.sendToast(text, duration)
             },
             controlLayout = viewModel.observableLayout.takeIf { viewModel.hudScheme == HudScheme.CRYOGENIC },
-            version = version
+            version = version,
+            enableTerracotta = AllSettings.enableTerracotta.state,
+            onOpenTerracottaMenu = {
+                viewModel.gameMenuState = MenuState.HIDE
+                terracottaViewModel.openMenu()
+            }
         )
 
         if (AllSettings.gamepadControl.state) {

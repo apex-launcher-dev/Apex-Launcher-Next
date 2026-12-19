@@ -87,6 +87,14 @@ class CryoScreenStream(
     /** o modo direto falhou neste aparelho: fica no GL até o fim da live */
     @Volatile private var directBroken = false
     private val glReady = mutableListOf<(GlStreamInterface) -> Unit>()
+    /** superfície da textura do GL que recebe a tela espelhada */
+    private var glSurface: Surface? = null
+    /**
+     * Tela bloqueada: quem assiste só vê a imagem/tela preta, então a tela do jogo deixa de ser
+     * espelhada (o sistema para de compor a cópia da tela a cada quadro, o que pesava no jogo).
+     * Só vale no modo GL, que é o que desenha a tela bloqueada.
+     */
+    @Volatile private var capturePaused = false
 
     /** "direct" ou "gl" (diagnóstico) */
     val mode: String get() = if (glActive) "gl" else "direct"
@@ -267,6 +275,18 @@ class CryoScreenStream(
         }
     }
 
+    /** Pausa/volta o espelhamento da tela (tela bloqueada). Ver [capturePaused]. */
+    fun setCapturePaused(paused: Boolean) {
+        controlHandler.post {
+            if (capturePaused == paused) return@post
+            capturePaused = paused
+            val vd = display ?: return@post
+            if (!glActive) return@post
+            runCatching { vd.setSurface(if (paused) null else glSurface) }
+                .onFailure { Logger.warning(TAG, "Capture pause failed: ${it.message}") }
+        }
+    }
+
     /** Roda com o GL se ele estiver ativo agora (filtros da privacidade). */
     fun withGl(block: (GlStreamInterface) -> Unit) {
         controlHandler.post { gl?.takeIf { glActive }?.let { g -> runCatching { block(g) } } }
@@ -286,7 +306,10 @@ class CryoScreenStream(
             g.setForceRender(true, fps)
             g.forceFpsLimit(fps)
             // a tela passa a desenhar na textura do GL; o codificador é liberado para o GL
-            vd.setSurface(Surface(g.surfaceTexture))
+            runCatching { glSurface?.release() }
+            val target = Surface(g.surfaceTexture)
+            glSurface = target
+            vd.setSurface(if (capturePaused) null else target)
         }.onFailure {
             Logger.error(TAG, "GL mode failed", it)
             return
@@ -326,6 +349,8 @@ class CryoScreenStream(
             if (gl === g && !glActive) {
                 runCatching { g?.stop() }
                 gl = null
+                runCatching { glSurface?.release() }
+                glSurface = null
             }
         }, 400L)
         // confere se os quadros voltaram; se não, este aparelho não aceita a troca: fica no GL
@@ -415,6 +440,8 @@ class CryoScreenStream(
         runCatching { gl?.removeMediaCodecSurface() }
         runCatching { gl?.stop() }
         gl = null
+        runCatching { glSurface?.release() }
+        glSurface = null
         glActive = false
         glReady.clear()
         runCatching { audioSource.stop() }

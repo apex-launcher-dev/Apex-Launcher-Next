@@ -189,6 +189,7 @@ fun LauncherScreen(
                 openChunkBase = { backStackViewModel.mainScreen.navigateTo(screenKey = NormalNavKey.ChunkBase) },
                 openTikTokLive = { backStackViewModel.mainScreen.navigateTo(screenKey = NormalNavKey.TikTokLive) },
                 openCryoMods = { backStackViewModel.mainScreen.navigateTo(screenKey = NormalNavKey.CryoMods) },
+                openMultiplayer = { backStackViewModel.mainScreen.navigateTo(screenKey = NormalNavKey.Multiplayer) },
                 openGamepadSettings = { openSettingsTab(NormalNavKey.Settings.Gamepad) },
                 openLauncherExtras = { openSettingsTab(NormalNavKey.Settings.LauncherExtras) }
             )

@@ -1,0 +1,11 @@
+{
+  "id": "russoviller.clientdemo",
+  "name": "Client Demo",
+  "version": "1.0.0",
+  "author": "RussoViller",
+  "description": "API 4 showcase: a client style menu, an info HUD drawn by the client side inside Minecraft Java (coordinates, FPS, direction), fullbright, and a Cryo-Mode menu style picker (dock, list, grid, bar and colors).",
+  "website": "https://github.com/RussoViller/Cryogenic-Launcher",
+  "gameMain": "com.russoviller.clientdemo.DemoGame",
+  "clientMain": "com.russoviller.clientdemo.DemoClient",
+  "apiVersion": 4
+}

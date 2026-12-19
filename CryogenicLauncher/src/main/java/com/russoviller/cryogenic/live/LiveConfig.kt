@@ -53,7 +53,9 @@ data class LiveConfig(
     val floatingBubble: Boolean = true,
     val micDevice: LiveMicDevice = LiveMicDevice.AUTO,
     /** chave (opcional) do Euler Stream para o chat: mais conexões por dia que o grátis */
-    val chatApiKey: String = ""
+    val chatApiKey: String = "",
+    /** cor do botão/menu flutuante e do chat na tela: índice de [MENU_THEMES] */
+    val menuTheme: Int = 0
 ) {
     /** Endereço completo para o RTMP: servidor + chave. */
     fun fullUrl(): String {
@@ -105,10 +107,25 @@ data class LiveConfig(
         .put("floatingBubble", floatingBubble)
         .put("micDevice", micDevice.name)
         .put("chatApiKey", chatApiKey)
+        .put("menuTheme", menuTheme)
 
     companion object {
         val RESOLUTIONS = listOf(480, 540, 720)
         val FRAME_RATES = listOf(30, 60)
+
+        /** Cores do menu flutuante e do chat: fundo e destaque (nomes, bordas, barras). */
+        val MENU_THEMES = listOf(
+            LiveMenuTheme(0xFF101820.toInt(), 0xFF69D2E7.toInt()),
+            LiveMenuTheme(0xFF121212.toInt(), 0xFFFE2C55.toInt()),
+            LiveMenuTheme(0xFF0B2236.toInt(), 0xFF8FD8FF.toInt()),
+            LiveMenuTheme(0xFF1B1030.toInt(), 0xFFB9A2FF.toInt()),
+            LiveMenuTheme(0xFF0C2219.toInt(), 0xFF7CF5A8.toInt()),
+            LiveMenuTheme(0xFF26160A.toInt(), 0xFFFFB36B.toInt()),
+            LiveMenuTheme(0xFF2A0F22.toInt(), 0xFFFF8FC7.toInt()),
+            LiveMenuTheme(0xFF000000.toInt(), 0xFFFFFFFF.toInt())
+        )
+
+        fun menuTheme(index: Int): LiveMenuTheme = MENU_THEMES.getOrElse(index) { MENU_THEMES[0] }
 
         fun fromJson(o: JSONObject): LiveConfig {
             val d = LiveConfig()
@@ -132,7 +149,8 @@ data class LiveConfig(
                 chatCorner = runCatching { LiveChatCorner.valueOf(o.optString("chatCorner")) }.getOrDefault(d.chatCorner),
                 floatingBubble = o.optBoolean("floatingBubble", d.floatingBubble),
                 micDevice = runCatching { LiveMicDevice.valueOf(o.optString("micDevice")) }.getOrDefault(d.micDevice),
-                chatApiKey = o.optString("chatApiKey", d.chatApiKey).trim().take(200)
+                chatApiKey = o.optString("chatApiKey", d.chatApiKey).trim().take(200),
+                menuTheme = o.optInt("menuTheme", d.menuTheme).coerceIn(0, MENU_THEMES.size - 1)
             )
         }
 
@@ -164,3 +182,6 @@ data class LiveConfig(
 
 /** Mensagem do chat da live. */
 data class LiveChatMessage(val id: Long, val user: String, val text: String)
+
+/** Cor do menu flutuante/chat da live: [background] e [accent] em ARGB. */
+data class LiveMenuTheme(val background: Int, val accent: Int)

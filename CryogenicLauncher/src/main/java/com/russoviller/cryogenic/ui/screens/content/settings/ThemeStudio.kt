@@ -89,6 +89,8 @@ fun themeTypeName(type: ColorThemeType): String = stringResource(
         ColorThemeType.CHOCOLATE -> R.string.cryo_theme_chocolate
         ColorThemeType.GOLD -> R.string.cryo_theme_gold
         ColorThemeType.SAKURA -> R.string.cryo_theme_sakura
+        ColorThemeType.BLOOD_MOON -> R.string.cryo_theme_blood_moon
+        ColorThemeType.VENOM -> R.string.cryo_theme_venom
         ColorThemeType.SILVER -> R.string.cryo_theme_silver
         ColorThemeType.CUSTOM -> R.string.generic_custom
     }

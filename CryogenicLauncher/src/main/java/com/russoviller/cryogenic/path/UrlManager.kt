@@ -42,11 +42,13 @@ import java.util.concurrent.TimeUnit
 
 val URL_USER_AGENT: String = "${BuildKeys.LAUNCHER_SHORT_NAME}/Android_${BuildConfig.VERSION_NAME.replace(" - ", "-").replace(" ", "-")}"
 val TIME_OUT = TimeUnit.SECONDS.toMillis(10L)
+val AUTH_TIME_OUT = TimeUnit.SECONDS.toMillis(30L)
 
 const val HOST_CURSEFORGE_API = "api.curseforge.com"
 const val CURSEFORGE_CDN_SUFFIX = "forgecdn.net"
 
 const val URL_MCMOD: String = "https://www.mcmod.cn/"
+const val URL_EASYTIER: String = "https://easytier.cn/"
 const val URL_MINECRAFT_VERSION_REPOS: String = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 const val URL_MINECRAFT_ASSETS_INDEX: String = "https://launchermeta.mojang.com/v1/packages"
 const val URL_MINECRAFT_PURCHASE = "https://www.xbox.com/games/store/minecraft-java-bedrock-edition-for-pc/9nxp44l49shj"
@@ -150,6 +152,50 @@ val GLOBAL_CLIENT = HttpClient(OkHttp) {
                 context.header("x-api-key", apiKey)
             }
         }
+    }
+}
+
+/**
+ * Cliente das contas de servidores de autenticação (Ely.by e outros Yggdrasil).
+ * Esses servidores ficam longe (o Ely.by é na Alemanha): de algumas redes do Brasil o login passava
+ * dos 10 s do cliente geral e dava "tempo limite excedido". Aqui cada tentativa tem até 30 s, a
+ * conexão desiste de um endereço em 8 s para tentar o próximo, e um tempo esgotado é tentado de novo.
+ */
+val AUTH_CLIENT = HttpClient(OkHttp) {
+    install(HttpTimeout) {
+        requestTimeoutMillis = AUTH_TIME_OUT
+        connectTimeoutMillis = 8_000
+        socketTimeoutMillis = 25_000
+    }
+    install(io.ktor.client.plugins.HttpRequestRetry) {
+        maxRetries = 2
+        retryOnExceptionIf { _, cause ->
+            cause is io.ktor.client.plugins.HttpRequestTimeoutException ||
+                cause is io.ktor.client.network.sockets.ConnectTimeoutException ||
+                cause is io.ktor.client.network.sockets.SocketTimeoutException ||
+                cause is java.net.SocketTimeoutException ||
+                cause is java.net.ConnectException ||
+                (cause is java.io.IOException && cause !is java.net.UnknownHostException && cause.message?.contains("timeout", true) == true)
+        }
+        //5xx do servidor (instável) também vale outra tentativa; 4xx (senha errada etc.) não
+        retryIf { _, response -> response.status.value in 500..599 }
+        exponentialDelay(base = 2.0, maxDelayMs = 4_000)
+    }
+    install(ContentNegotiation) {
+        json(GLOBAL_JSON)
+    }
+    expectSuccess = true
+    defaultRequest {
+        header(HttpHeaders.UserAgent, URL_USER_AGENT)
+    }
+    engine {
+        preconfigured = createOkHttpClientBuilder { b ->
+            b.callTimeout(AUTH_TIME_OUT, TimeUnit.MILLISECONDS)
+            b.connectTimeout(8, TimeUnit.SECONDS)
+            b.readTimeout(25, TimeUnit.SECONDS)
+            b.writeTimeout(25, TimeUnit.SECONDS)
+            b.retryOnConnectionFailure(true)
+        }.build()
     }
 }
 
