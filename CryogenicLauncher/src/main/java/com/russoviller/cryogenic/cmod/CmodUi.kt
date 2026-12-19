@@ -496,6 +496,8 @@ internal fun LauncherModsContent(
                     ModChip(text = stringResource(status.text), selected = true, color = status.color)
                     if (info.hasLauncherSide) ModChip(text = stringResource(R.string.cryo_cmods_cap_launcher), selected = false)
                     if (info.hasGameSide) ModChip(text = stringResource(R.string.cryo_cmods_cap_game), selected = false)
+                    if (info.hasClientSide) ModChip(text = stringResource(R.string.cryo_cmods_cap_client), selected = false)
+                    if (info.hasMenu) ModChip(text = stringResource(R.string.cryo_cmods_cap_menu), selected = false)
                     if (info.jvmArgs.isNotEmpty()) ModChip(text = stringResource(R.string.cryo_cmods_cap_jvm), selected = false)
                     if (info.gameArgs.isNotEmpty()) ModChip(text = stringResource(R.string.cryo_cmods_cap_args), selected = false)
                 }
@@ -634,6 +636,8 @@ internal fun LauncherModsContent(
                     }
                 }
                 if (info.hasGameSide) NoteBox(stringResource(R.string.cryo_cmods_game_note))
+                if (info.hasClientSide) NoteBox(stringResource(R.string.cryo_cmods_client_note))
+                if (info.hasMenu) NoteBox(stringResource(R.string.cryo_cmods_menu_note))
                 if (info.jvmArgs.isNotEmpty() || info.gameArgs.isNotEmpty()) {
                     NoteBox(stringResource(R.string.cryo_cmods_args_note, (info.jvmArgs + info.gameArgs).joinToString(" ")), mono = true)
                 }

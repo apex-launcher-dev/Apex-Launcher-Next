@@ -254,13 +254,15 @@ fun cryoSpecFor(type: ColorThemeType, scheme: ColorScheme, customColor: Color? =
         deep = Color(0xFF020B1C),
         navy = Color(0xFF071A3A)
     )
+    //Sorvete: lavanda (ice), azul-pervinca (iceSoft) e lilás-rosado (aurora) sobre azul-noite bem escuro
     ColorThemeType.GALAXY -> CryoSpec(
-        ice = Color(0xFFB07CFF),
-        iceSoft = Color(0xFF5B3BFF),
-        aurora = Color(0xFFFF5FD2),
-        frost = Color(0xFFF3EAFF),
-        deep = Color(0xFF07041A),
-        navy = Color(0xFF170E3A)
+        ice = Color(0xFFC4BBFF),
+        iceSoft = Color(0xFFAAB4FF),
+        aurora = Color(0xFFE6B2FF),
+        frost = Color(0xFFF5F3FF),
+        deep = Color(0xFF020222),
+        navy = Color(0xFF0B0B3E),
+        gradient = listOf(Color(0xFFE6B2FF), Color(0xFFC4BBFF), Color(0xFFAAB4FF))
     )
     ColorThemeType.DESERT -> CryoSpec(
         ice = Color(0xFFF0C88F),
@@ -279,14 +281,34 @@ fun cryoSpecFor(type: ColorThemeType, scheme: ColorScheme, customColor: Color? =
         deep = Color(0xFF0F0805),
         navy = Color(0xFF2B180F)
     )
-    //Folhas de Outono: vermelho (iceSoft) → laranja (ice) → amarelo (aurora) no degradê
+    //Amor: rosa vivo e saturado, do pink forte ao rosa-claro
     ColorThemeType.SAKURA -> CryoSpec(
-        ice = Color(0xFFFFB3D1),
-        iceSoft = Color(0xFFE5639E),
-        aurora = Color(0xFFFFDDEB),
-        frost = Color(0xFFFFF3F8),
-        deep = Color(0xFF170812),
-        navy = Color(0xFF3A1430)
+        ice = Color(0xFFFF6BB5),
+        iceSoft = Color(0xFFF0207F),
+        aurora = Color(0xFFFFADD6),
+        frost = Color(0xFFFFF0F7),
+        deep = Color(0xFF1C0412),
+        navy = Color(0xFF460C30)
+    )
+    //Lua de Sangue: vermelho de sangue que brilha no meio de vinhos quase pretos
+    ColorThemeType.BLOOD_MOON -> CryoSpec(
+        ice = Color(0xFFD01219),
+        iceSoft = Color(0xFF6E0508),
+        aurora = Color(0xFFFF4A4F),
+        frost = Color(0xFFFFE8E8),
+        deep = Color(0xFF0A0001),
+        navy = Color(0xFF2C0205),
+        gradient = listOf(Color(0xFF3A0003), Color(0xFF7A0508), Color(0xFFC8101A), Color(0xFF6A0508), Color(0xFF3A0003))
+    )
+    //Veneno: violeta elétrico brilhando no meio de roxos de veneno quase pretos (degradê da predefinição)
+    ColorThemeType.VENOM -> CryoSpec(
+        ice = Color(0xFFA500CD),
+        iceSoft = Color(0xFF5F0080),
+        aurora = Color(0xFFD36BFF),
+        frost = Color(0xFFF7E8FF),
+        deep = Color(0xFF09000F),
+        navy = Color(0xFF2A0640),
+        gradient = listOf(Color(0xFF6B00BF), Color(0xFF5F0080), Color(0xFFA500CD), Color(0xFF5E0078), Color(0xFF5C00AF))
     )
     ColorThemeType.GOLD -> CryoSpec(
         ice = Color(0xFFFFD24A),

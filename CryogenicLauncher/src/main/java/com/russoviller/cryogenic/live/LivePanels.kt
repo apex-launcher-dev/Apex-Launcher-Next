@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -919,6 +920,8 @@ private fun LiveTabContent(tab: LiveTab, ui: LiveUi) {
                     title = stringResource(R.string.cryo_live_bubble),
                     checked = c.floatingBubble
                 ) { v -> ui.update { it.copy(floatingBubble = v) } }
+                //cor do menu flutuante e do chat na tela
+                LiveMenuColorChoices(selected = c.menuTheme) { i -> ui.update { it.copy(menuTheme = i) } }
                 var granted by remember { mutableStateOf(LiveConfigStore.canDrawOverlays(context)) }
                 LaunchedEffect(Unit) {
                     while (true) {
@@ -1025,6 +1028,44 @@ private fun LiveSliderRow(
             valueRange = range.first.toFloat()..range.last.toFloat(),
             onValueChangeFinished = { onCommit(v.roundToInt()) }
         )
+    }
+}
+
+/** Cores do menu flutuante/chat: bolinha com o fundo e o anel na cor de destaque. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun LiveMenuColorChoices(selected: Int, onSelect: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.cryo_live_menu_color),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            LiveConfig.MENU_THEMES.forEachIndexed { i, t ->
+                val on = i == selected
+                val accent = Color(t.accent)
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .border(if (on) 3.dp else 1.5.dp, if (on) Color.White else accent.copy(alpha = 0.7f), androidx.compose.foundation.shape.CircleShape)
+                        .padding(if (on) 5.dp else 3.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(Brush.linearGradient(listOf(Color(t.background), accent.copy(alpha = 0.85f))))
+                        .clickable(enabled = !on) { onSelect(i) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (on) {
+                        Text(text = "✓", color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1198,13 +1239,28 @@ fun LiveChatOverlay(modifier: Modifier = Modifier) {
         }
         val scale = config.chatSize / 100f
         val bg = config.chatOpacity / 100f
+        val menuTheme = LiveConfig.menuTheme(config.menuTheme)
+        val panelColor = if (config.menuTheme == 0) Color.Black else Color(menuTheme.background)
+        val nameColor = if (config.menuTheme == 0) TikTokCyan else Color(menuTheme.accent)
+        val iconSize = (13 * scale).sp
+        val inline = mapOf(
+            "tiktok" to androidx.compose.foundation.text.InlineTextContent(
+                androidx.compose.ui.text.Placeholder(iconSize, iconSize, androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter)
+            ) {
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.ic_live_tiktok),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().alpha(0.5f + 0.5f * bg)
+                )
+            }
+        )
         Column(
             modifier = Modifier
                 .align(align)
                 .padding(horizontal = 12.dp, vertical = 10.dp)
                 .width(maxWidth * (config.chatWidth / 100f))
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color.Black.copy(alpha = 0.55f * bg))
+                .background(panelColor.copy(alpha = (if (config.menuTheme == 0) 0.55f else 0.7f) * bg))
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
@@ -1244,11 +1300,15 @@ fun LiveChatOverlay(modifier: Modifier = Modifier) {
                 Text(
                     text = buildAnnotatedString {
                         if (m.user.isNotEmpty()) {
-                            withStyle(SpanStyle(color = TikTokCyan.copy(alpha = 0.4f + 0.6f * bg), fontWeight = FontWeight.Bold)) { append(m.user) }
+                            //ícone do TikTok: o comentário veio do TikTok
+                            appendInlineContent("tiktok", "♪")
+                            append(" ")
+                            withStyle(SpanStyle(color = nameColor.copy(alpha = 0.4f + 0.6f * bg), fontWeight = FontWeight.Bold)) { append(m.user) }
                             append("  ")
                         }
                         withStyle(SpanStyle(color = Color.White.copy(alpha = 0.4f + 0.6f * bg))) { append(m.text) }
                     },
+                    inlineContent = inline,
                     fontSize = (12 * scale).sp,
                     lineHeight = (15 * scale).sp,
                     maxLines = 3,

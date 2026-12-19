@@ -21,6 +21,13 @@ package com.russoviller.cryogenic.ui.screens.content.download.assets.search
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import com.russoviller.cryogenic.ui.components.cryoBackground
+import com.russoviller.cryogenic.ui.components.cryoGradient
+import com.russoviller.cryogenic.ui.components.CryoGlassColors
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -162,33 +169,47 @@ fun SearchModPackScreen(
             }
         },
         swapToDownload = swapToDownload,
-        extraFilter = {
-            //新增导入整合包按钮
-            item {
-                BaseFilterLayout(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { role = Role.Button },
-                    onClick = {
-                        if (viewModel.importOperation == ModpackImportOperation.None) {
-                            //先警告用户关于整合包的兼容性问题
-                            modpackViewModel.selectOperation = SelectUriOperation.Warning
-                        }
+        sideActions = {
+            //Importar modpack: botão grande em destaque no topo do painel
+            val importing = viewModel.importOperation != ModpackImportOperation.None
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .cryoBackground(cryoGradient())
+                    .border(1.5.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f), androidx.compose.foundation.shape.CircleShape)
+                    .semantics { role = Role.Button }
+                    .clickable(enabled = !importing) {
+                        //先警告用户关于整合包的兼容性问题
+                        modpackViewModel.selectOperation = SelectUriOperation.Warning
                     }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(all = 16.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        MarqueeText(
-                            text = stringResource(R.string.import_modpack),
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                    }
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (importing) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = CryoGlassColors.Deep
+                    )
+                } else {
+                    androidx.compose.material3.Icon(
+                        modifier = Modifier.size(22.dp),
+                        painter = androidx.compose.ui.res.painterResource(R.drawable.ic_unarchive_filled),
+                        contentDescription = null,
+                        tint = CryoGlassColors.Deep
+                    )
                 }
+                Text(
+                    text = stringResource(R.string.import_modpack),
+                    style = MaterialTheme.typography.titleSmall.copy(shadow = null),
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                    color = CryoGlassColors.Deep,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
             }
         }
     )

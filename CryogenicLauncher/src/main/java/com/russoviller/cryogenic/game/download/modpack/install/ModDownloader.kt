@@ -102,7 +102,14 @@ class ModDownloader(
             },
             acceptFailure = { downloadTask, error ->
                 val code = error.findHttpCode()
-                val skipped = error is FileNotFoundException || error is NotFoundException || code == 404
+                //404/410 = removido; 403 depois de tentar todos os links (CDN, mediafilez e o site) =
+                //o autor bloqueou ou tirou o arquivo: o mod é pulado e o resto do modpack instala
+                val codes = generateSequence(error) { it.cause }.mapNotNull { e ->
+                    (e as? Throwable)?.findHttpCode() ?: Regex("HTTP (\\d{3})").find(e.message.orEmpty())?.groupValues?.get(1)?.toIntOrNull()
+                }.toSet() + listOfNotNull(code)
+                val skipped = error is FileNotFoundException || error is NotFoundException ||
+                    codes.isNotEmpty() && codes.all { it == 403 || it == 404 || it == 410 }
+                if (skipped) Logger.warning(TAG, "Skipping unavailable mod (HTTP ${codes.joinToString()}): ${downloadTask.targetFile.name}")
                 // 跨轮次按目标文件判重，避免同一 404 文件在重试轮被重复计数
                 if (skipped && skippedMods.add(downloadTask.targetFile.absolutePath)) {
                     missingMods.incrementAndGet()

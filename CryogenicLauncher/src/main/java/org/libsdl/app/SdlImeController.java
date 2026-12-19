@@ -48,6 +48,18 @@ final class SdlImeController {
     // 游戏侧通道关闭时由启动器显式唤起输入法代开的 native 文本输入通道
     // 参考 Fold Craft Launcher（https://github.com/FCL-Team/FoldCraftLauncher/blob/cacd666292d9646ceb622c39b82123d8671e5b41/FCL/src/main/java/org/libsdl/app/SdlImeController.java）
     private static boolean mForcedByLauncher;
+    /*
+     * O jogador fechou o teclado enquanto o jogo ainda estava com um campo de texto ativo.
+     * No 26.3+ (SDL) o jogo volta a pedir o teclado (novo foco no campo, toque na tela, retomada
+     * da janela), e o teclado reabria logo depois de fechado. Enquanto isso estiver ligado, só o
+     * botão de teclado do Launcher (ou um campo de texto aberto depois de um tempo) mostra de novo.
+     */
+    private static boolean mUserDismissed;
+    private static long mGameHideAt;
+    /** Pedido de mostrar que chega até este tempo depois do jogo fechar o campo ainda é a mesma interação. */
+    private static final long SAME_INTERACTION_MS = 1500;
+    /** Nós mesmos estamos escondendo o teclado (não foi o jogador). */
+    private static boolean mHidingByUs;
 
     private SdlImeController() {
     }
@@ -84,6 +96,7 @@ final class SdlImeController {
         mTextInputActive = false;
         mKeyboardShown = false;
         mForcedByLauncher = false;
+        mUserDismissed = false;
     }
 
     static void requestShow(Source source) {
@@ -93,7 +106,30 @@ final class SdlImeController {
     static boolean requestShow(Source source, int inputType, int x, int y, int w, int h) {
         Log.i(TAG, "IME: show requested by " + source);
         if (source == Source.GAME) {
+            /*
+             * O teclado só abre sozinho quando o jogo ABRE um campo de texto (sessão nova).
+             * Com a sessão já aberta, um novo pedido do jogo é o SDL "restaurando" o teclado
+             * (Android_RestoreScreenKeyboard, chamado quando a superfície do jogo muda de tamanho —
+             * o que acontece justamente quando o teclado fecha). Era isso que reabria o teclado
+             * logo depois de o jogador fechar. Para abrir de novo: tocar em outro campo/tela do
+             * jogo (nova sessão) ou o botão de teclado do Launcher.
+             */
+            boolean newSession = !mTextInputActive;
+            boolean sameInteraction = !newSession
+                    || System.currentTimeMillis() - mGameHideAt < SAME_INTERACTION_MS;
             mTextInputActive = true;
+            if (!newSession) {
+                Log.i(TAG, "IME: show by game ignored, text input session already open");
+                return true;
+            }
+            if (mUserDismissed && sameInteraction) {
+                //o jogador fechou o teclado: o campo continua recebendo texto, mas o teclado não volta sozinho
+                Log.i(TAG, "IME: show by game ignored, keyboard was dismissed by the player");
+                return true;
+            }
+            mUserDismissed = false;
+        } else if (source == Source.LAUNCHER) {
+            mUserDismissed = false;
         }
         return post(() -> doShow(source, inputType, x, y, w, h));
     }
@@ -102,6 +138,9 @@ final class SdlImeController {
         Log.i(TAG, "IME: hide requested by " + source);
         if (source == Source.GAME) {
             mTextInputActive = false;
+            mGameHideAt = System.currentTimeMillis();
+        } else if (source == Source.BACK && mTextInputActive) {
+            mUserDismissed = true;
         }
         post(() -> doHide(source));
     }
@@ -117,6 +156,17 @@ final class SdlImeController {
             Log.w(TAG, "IME: unwanted visibility while text input channel is closed, forcing hide");
             SDLActivity.commandHandler.post(SdlImeController::forceHideIme);
             return;
+        }
+        if (visible && mUserDismissed && !mForcedByLauncher) {
+            //o teclado voltou sozinho depois que o jogador fechou: fecha de novo
+            Log.w(TAG, "IME: reappeared after the player dismissed it, forcing hide");
+            SDLActivity.commandHandler.post(SdlImeController::forceHideIme);
+            return;
+        }
+        if (!visible && mKeyboardShown && !mHidingByUs && mTextInputActive) {
+            //fechado pelo botão do próprio teclado: tira o editor de foco para o teclado não reabrir
+            mUserDismissed = true;
+            SDLActivity.commandHandler.post(SdlImeController::forceHideIme);
         }
         if (mKeyboardShown == visible) {
             return;
@@ -241,6 +291,16 @@ final class SdlImeController {
     }
 
     private static void forceHideIme() {
+        mHidingByUs = true;
+        try {
+            doForceHideIme();
+        } finally {
+            //a mudança de visibilidade do teclado chega depois, pelos insets
+            SDLActivity.commandHandler.postDelayed(() -> mHidingByUs = false, 500);
+        }
+    }
+
+    private static void doForceHideIme() {
         if (mEdit != null) {
             InputMethodManager imm = (InputMethodManager) SDLActivity.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
             if (mEdit.getWindowToken() != null) {

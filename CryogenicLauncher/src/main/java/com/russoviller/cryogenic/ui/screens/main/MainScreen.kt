@@ -221,6 +221,15 @@ fun MainScreen(
     val inChunkBaseScreen = mainScreenKey is NormalNavKey.ChunkBase
     val inLiveScreen = mainScreenKey is NormalNavKey.TikTokLive
     val inCryoModsScreen = mainScreenKey is NormalNavKey.CryoMods
+    val inCompanionScreen = mainScreenKey is NormalNavKey.Assistant
+    val toCompanionScreen: () -> Unit = {
+        if (!inCompanionScreen) {
+            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                removes = screenBackStackModel.clearBeforeNavKeys,
+                screenKey = NormalNavKey.Assistant
+            )
+        }
+    }
 
     val toSettingsScreen: () -> Unit = {
         screenBackStackModel.mainScreen.removeAndNavigateTo(
@@ -602,6 +611,8 @@ fun MainScreen(
                         },
                         idle = idle,
                         onToggleIdle = toggleIdle,
+                        inCompanionScreen = inCompanionScreen,
+                        toCompanionScreen = toCompanionScreen,
                     )
 
                     Box(
@@ -667,6 +678,8 @@ private fun <E: TitledNavKey> TopBar(
     changeExpandedState: () -> Unit,
     idle: Boolean,
     onToggleIdle: () -> Unit,
+    inCompanionScreen: Boolean = false,
+    toCompanionScreen: () -> Unit = {},
 ) {
     CompositionLocalProvider(
         LocalContentColor provides contentColor
@@ -769,8 +782,14 @@ private fun <E: TitledNavKey> TopBar(
 
             if (!idle) {
                 com.russoviller.cryogenic.ui.components.Interface2Button(modifier = Modifier.padding(end = 8.dp))
+                //Aba da personagem (sofá); o Multiplayer foi para o cartão da versão na tela inicial
+                CompanionTopButton(selected = inCompanionScreen, onClick = toCompanionScreen)
             }
-            IdleToggleButton(idle = idle, onClick = onToggleIdle)
+            //O olho para entrar no modo descanso fica no cartão principal da tela inicial;
+            //aqui só aparece a pílula para sair do modo descanso.
+            if (idle) {
+                IdleToggleButton(idle = idle, onClick = onToggleIdle)
+            }
 
             AnimatedVisibility(
                 visible = !idle,
@@ -862,6 +881,51 @@ private fun TopBarClock() {
             style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
             fontWeight = FontWeight.Bold,
             color = Color.White,
+            maxLines = 1
+        )
+    }
+}
+
+/**
+ * Botão redondo da aba da personagem (sofá), no mesmo estilo do botão do modo descanso.
+ */
+@Composable
+private fun CompanionTopButton(selected: Boolean, onClick: () -> Unit) {
+    val label = stringResource(R.string.cryo_companion_title)
+    //pílula com o sofá + "Beta" dourado (a sala da Hyoka ainda está em desenvolvimento)
+    Row(
+        modifier = Modifier
+            .height(38.dp)
+            .then(if (selected) Modifier.cryoGlow(19.dp, selected = true, strength = 0.8f) else Modifier)
+            .cryoGlass(shape = cryoGlassShape(19.dp), glow = false, cornerRadius = 19.dp)
+            .clickable(onClickLabel = label, onClick = onClick)
+            .padding(start = 4.dp, end = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .cryoBackground(cryoGradient()),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_cryo_sofa),
+                contentDescription = label,
+                tint = CryoGlassColors.Deep
+            )
+        }
+        Text(
+            text = "Beta",
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(androidx.compose.ui.graphics.Color(0xFFFFE27A), androidx.compose.ui.graphics.Color(0xFFFFB300), androidx.compose.ui.graphics.Color(0xFFE09A00))
+                ),
+                shadow = androidx.compose.ui.graphics.Shadow(androidx.compose.ui.graphics.Color(0x66000000), blurRadius = 4f)
+            ),
             maxLines = 1
         )
     }
@@ -1042,6 +1106,15 @@ private fun NavigationUI(
                                 screenKey = screenBackStackModel.settingsScreen
                             )
                         }
+                    )
+                }
+                entry<NormalNavKey.Assistant> {
+                    com.russoviller.cryogenic.ui.screens.content.companion.CompanionScreen()
+                }
+                entry<NormalNavKey.Multiplayer> {
+                    com.russoviller.cryogenic.ui.screens.content.MultiplayerScreen(
+                        backScreenViewModel = screenBackStackModel,
+                        eventViewModel = eventViewModel
                     )
                 }
                 entry<NormalNavKey.TikTokLive> { key ->

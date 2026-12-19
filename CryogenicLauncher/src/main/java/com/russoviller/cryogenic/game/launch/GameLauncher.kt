@@ -316,6 +316,8 @@ class GameLauncher(
         }
         //Mods do Launcher: argumentos extras da JVM (cmod.json "jvmArgs")
         runCatching { args.addAll(com.russoviller.cryogenic.cmod.CmodGameHost.extraJvmArgs(version.getGameDir())) }
+        //API 4: ponte do lado cliente dos CryoMods (CryoBridge dentro do Minecraft)
+        if (!isSecondary) runCatching { args.addAll(com.russoviller.cryogenic.cmod.CmodClientBridge.jvmArgs()) }
     }
 
     private suspend fun launchGame(
@@ -327,6 +329,11 @@ class GameLauncher(
         val runtime = RuntimesManager.forceReload(javaRuntime)
 
         val gameDirPath = version.getGameDir()
+
+        //API 4: prepara a ponte dos CryoMods com lado cliente (config, mapeamentos, socket local)
+        if (!isSecondary) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.russoviller.cryogenic.cmod.CmodClientBridge.prepare(version, com.russoviller.cryogenic.game.path.getGameHome())
+        }
 
         disableSplash(gameDirPath)
 

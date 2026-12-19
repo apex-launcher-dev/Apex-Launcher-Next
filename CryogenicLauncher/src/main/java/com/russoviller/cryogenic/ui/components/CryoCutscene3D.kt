@@ -1,5 +1,7 @@
 package com.russoviller.cryogenic.ui.components
 
+import kotlin.math.PI
+import androidx.compose.ui.graphics.BlendMode
 import android.graphics.BitmapFactory
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -616,33 +618,118 @@ class CutsceneScene(val model: PlayerModel?) {
         }
     }
 
-    /** Estrela de 4 pontas com lados curvos para dentro ([pinch] = quão fina fica a cintura). */
-    private fun sparkle(c: Offset, r: Float, rot: Float, pinch: Float): androidx.compose.ui.graphics.Path {
-        val p = androidx.compose.ui.graphics.Path()
-        val q = (Math.PI / 2).toFloat()
-        p.moveTo(c.x + cos(rot) * r, c.y + sin(rot) * r)
-        for (k in 0 until 4) {
-            val mid = rot + q * (k + 0.5f)
-            val tip = rot + q * (k + 1)
-            p.quadraticTo(c.x + cos(mid) * r * pinch, c.y + sin(mid) * r * pinch, c.x + cos(tip) * r, c.y + sin(tip) * r)
+    /**
+     * Raio de luz (difração) passando pelo centro: losango bem fino, brilho forte no meio que some
+     * até as pontas, como o brilho de uma estrela de verdade numa lente.
+     */
+    private fun ray(scope: DrawScope, c: Offset, angle: Float, len: Float, halfW: Float, color: Color, a: Float) {
+        if (len <= 0.5f || a <= 0.004f) return
+        val dx = cos(angle); val dy = sin(angle)
+        val nx = -dy; val ny = dx
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(c.x + dx * len, c.y + dy * len)
+            //lados levemente curvos para dentro: ponta fina e afiada, base cheia no centro
+            quadraticTo(c.x + dx * len * 0.12f + nx * halfW * 0.35f, c.y + dy * len * 0.12f + ny * halfW * 0.35f, c.x + nx * halfW, c.y + ny * halfW)
+            quadraticTo(c.x - dx * len * 0.12f + nx * halfW * 0.35f, c.y - dy * len * 0.12f + ny * halfW * 0.35f, c.x - dx * len, c.y - dy * len)
+            quadraticTo(c.x - dx * len * 0.12f - nx * halfW * 0.35f, c.y - dy * len * 0.12f - ny * halfW * 0.35f, c.x - nx * halfW, c.y - ny * halfW)
+            quadraticTo(c.x + dx * len * 0.12f - nx * halfW * 0.35f, c.y + dy * len * 0.12f - ny * halfW * 0.35f, c.x + dx * len, c.y + dy * len)
+            close()
         }
-        p.close()
-        return p
+        scope.drawPath(
+            path,
+            Brush.radialGradient(
+                0f to color.copy(alpha = a.coerceIn(0f, 1f)),
+                0.10f to color.copy(alpha = (a * 0.85f).coerceIn(0f, 1f)),
+                0.35f to color.copy(alpha = (a * 0.32f).coerceIn(0f, 1f)),
+                0.7f to color.copy(alpha = (a * 0.08f).coerceIn(0f, 1f)),
+                1f to Color.Transparent,
+                center = c, radius = len
+            ),
+            blendMode = BlendMode.Plus
+        )
     }
 
     /**
-     * Estrela cadente desenhada à mão: cabeça em forma de estrela de 4 pontas girando devagar,
-     * rastro liso e afiado (duas faixas: borda colorida e miolo branco) e faíscas em forma de
-     * estrelinha que se soltam do rastro, caem um pouco e piscam até sumir.
+     * Cabeça da estrela cadente no estilo de um brilho de estrela fotografado: núcleo branco
+     * estourado com halo macio, 2 raios longos (vertical e horizontal) e 2 na diagonal, vários raios
+     * finos e curtos entre eles, e poeirinha brilhante em volta. Os raios não giram (é a lente que
+     * faz o brilho, então ele fica parado na tela) e só "respiram" de leve, como uma estrela cintilando.
+     */
+    private fun drawStarHead(scope: DrawScope, head: Offset, r: Float, t: Float, alpha: Float, ice: Color, aurora: Color) {
+        val tw = 1f + 0.06f * sin(t * 11f) + 0.04f * sin(t * 23f + 1.3f)
+        // halo grande e macio (luz espalhada no ar)
+        scope.drawCircle(
+            Brush.radialGradient(
+                0f to Color.White.copy(alpha = 0.55f * alpha),
+                0.18f to ice.copy(alpha = 0.32f * alpha),
+                0.5f to aurora.copy(alpha = 0.10f * alpha),
+                1f to Color.Transparent,
+                center = head, radius = r * 7f
+            ),
+            radius = r * 7f, center = head, blendMode = BlendMode.Plus
+        )
+        // raios finos e curtos entre os principais (cada um com tamanho próprio)
+        for (k in 0 until 16) {
+            if (k % 4 == 0) continue
+            val ang = (k * 22.5f) * (PI.toFloat() / 180f) + 0.04f * sin(k * 1.7f)
+            val lenK = 2.6f + 2.2f * (0.5f + 0.5f * sin(k * 2.39f + 0.7f))
+            val flick = 0.8f + 0.2f * sin(t * (7f + k) + k)
+            ray(scope, head, ang, r * lenK * flick * tw, r * 0.055f, Color.White, 0.42f * alpha)
+        }
+        // raios na diagonal: médios
+        for (k in 0 until 2) {
+            val ang = (45f + k * 90f) * (PI.toFloat() / 180f)
+            ray(scope, head, ang, r * 8.4f * tw, r * 0.38f, ice, 0.42f * alpha)
+            ray(scope, head, ang, r * 7.6f * tw, r * 0.12f, Color.White, alpha)
+        }
+        // raios principais: vertical (o mais longo) e horizontal
+        ray(scope, head, (PI / 2).toFloat(), r * 12.5f * tw, r * 0.5f, ice, 0.38f * alpha)
+        ray(scope, head, (PI / 2).toFloat(), r * 11.5f * tw, r * 0.15f, Color.White, alpha)
+        ray(scope, head, 0f, r * 10.5f * tw, r * 0.45f, ice, 0.34f * alpha)
+        ray(scope, head, 0f, r * 9.6f * tw, r * 0.14f, Color.White, alpha)
+        // poeirinha brilhante em volta da estrela
+        for (k in 0 until 26) {
+            val a = k * 2.399f
+            val d = r * (2.4f + 7.5f * ((k * 0.618f) % 1f))
+            val p = Offset(head.x + cos(a) * d, head.y + sin(a) * d * 0.92f)
+            val blink = max(0f, sin(t * (3f + (k % 5)) + k * 1.3f))
+            val sz = max(0.6f * scope.density, r * (0.05f + 0.07f * ((k * 0.37f) % 1f)))
+            scope.drawCircle(Color.White.copy(alpha = (0.85f * blink * alpha).coerceIn(0f, 1f)), sz, p, blendMode = BlendMode.Plus)
+            if (k % 6 == 0 && blink > 0.6f) {
+                // algumas viram cruzinhas de luz
+                val l = sz * 4.5f * blink
+                ray(scope, p, 0f, l, sz * 0.5f, Color.White, 0.8f * alpha * blink)
+                ray(scope, p, (PI / 2).toFloat(), l, sz * 0.5f, Color.White, 0.8f * alpha * blink)
+            }
+        }
+        // núcleo estourado (branco puro no meio, borda levemente gelada)
+        scope.drawCircle(
+            Brush.radialGradient(
+                0f to Color.White.copy(alpha = alpha),
+                0.45f to Color.White.copy(alpha = alpha),
+                0.75f to ice.copy(alpha = 0.55f * alpha),
+                1f to Color.Transparent,
+                center = head, radius = r * 1.7f
+            ),
+            radius = r * 1.7f, center = head
+        )
+    }
+
+    /**
+     * Estrela cadente: cabeça no estilo de brilho de estrela fotografado e rastro de meteoro de
+     * verdade — miolo branco quente logo atrás da cabeça, que esfria para gelo e some, uma luz larga
+     * e fraca em volta (o ar brilhando), um leve tremor de brilho ao longo dele e fagulhas que se
+     * soltam, ficam para trás devagar e apagam.
      */
     private fun drawComet(scope: DrawScope, cam: Cam, t: Float, tBoom: Float, alpha: Float, ice: Color, aurora: Color) {
         if (t >= tBoom) return
         val size = scope.size
-        val n = 40
+        val n = 56
+        val span = 1.15f
         val pts = ArrayList<Offset>(n + 1)
         val zs = ArrayList<Float>(n + 1)
         for (i in 0..n) {
-            val tt = t - 0.85f * i / n
+            val tt = t - span * i / n
             if (tt < SHOT1 - 0.2f) break
             val z = cam.project(starWorld(tt, tBoom), size, tmp)
             if (z < 2f) break
@@ -652,24 +739,24 @@ class CutsceneScene(val model: PlayerModel?) {
         }
         if (pts.isEmpty()) return
         val head = pts[0]
-        val r = (cam.focal(size) * 3.6f / zs[0]).coerceIn(2.4f * scope.density, size.minDimension * 0.05f)
-        // brilho baixinho em volta (só para a cabeça não ficar "recortada" no céu)
-        scope.drawCircle(
-            Brush.radialGradient(0f to ice.copy(alpha = 0.30f * alpha), 1f to Color.Transparent, center = head, radius = r * 3.2f),
-            radius = r * 3.2f, center = head
-        )
+        val r = (cam.focal(size) * 2.6f / zs[0]).coerceIn(2.8f * scope.density, size.minDimension * 0.03f)
         if (pts.size >= 3) {
-            fun ribbon(widthK: Float, power: Double): androidx.compose.ui.graphics.Path {
-                val left = ArrayList<Offset>(pts.size)
-                val right = ArrayList<Offset>(pts.size)
-                for (i in pts.indices) {
+            //tremor do brilho ao longo do rastro (o meteoro queima de forma irregular)
+            fun ribbon(widthK: Float, power: Double, upTo: Float = 1f, wobble: Float = 0f): androidx.compose.ui.graphics.Path {
+                val last = ((pts.size - 1) * upTo).toInt().coerceAtLeast(2)
+                val left = ArrayList<Offset>(last + 1)
+                val right = ArrayList<Offset>(last + 1)
+                for (i in 0..last) {
                     val a = pts[max(0, i - 1)]
-                    val b = pts[min(pts.size - 1, i + 1)]
+                    val b = pts[min(last, i + 1)]
                     var dx = b.x - a.x; var dy = b.y - a.y
                     val l = sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
                     dx /= l; dy /= l
-                    val k = i / (pts.size - 1f)
-                    val w = r * widthK * Math.pow((1f - k).toDouble(), power).toFloat()
+                    val k = i / last.toFloat()
+                    val wob = 1f + wobble * sin(k * 23f - t * 17f) * k
+                    //a largura cresce um pouco logo atrás da cabeça (o rastro "abre") e afina até sumir
+                    val open = smoothK(k / 0.12f)
+                    val w = r * widthK * (0.35f + 0.65f * open) * Math.pow((1f - k).toDouble(), power).toFloat() * wob
                     left += Offset(pts[i].x - dy * w, pts[i].y + dx * w)
                     right += Offset(pts[i].x + dy * w, pts[i].y - dx * w)
                 }
@@ -680,42 +767,62 @@ class CutsceneScene(val model: PlayerModel?) {
                     close()
                 }
             }
-            val end = pts.last()
-            scope.drawPath(ribbon(0.95f, 1.15), Brush.linearGradient(
-                0f to aurora.copy(alpha = 0.85f * alpha), 0.55f to aurora.copy(alpha = 0.30f * alpha), 1f to Color.Transparent,
-                start = head, end = end
-            ))
-            scope.drawPath(ribbon(0.42f, 1.6), Brush.linearGradient(
-                0f to Color.White.copy(alpha = alpha), 0.45f to ice.copy(alpha = 0.65f * alpha), 1f to Color.Transparent,
-                start = head, end = Offset(lerpF(head.x, end.x, 0.75f), lerpF(head.y, end.y, 0.75f))
-            ))
-            // faíscas: nascem no rastro, caem devagar e piscam
-            for (i in 0 until 16) {
-                val life = ((t * 0.75f + i * 0.0625f) % 1f)
-                val born = t - life * 0.9f
+            fun at(k: Float) = pts[((pts.size - 1) * k).toInt().coerceIn(0, pts.size - 1)]
+            //cintilação do rastro inteiro (o meteoro queima de forma irregular)
+            val shimmer = 0.88f + 0.08f * sin(t * 19f) + 0.04f * sin(t * 43f + 0.8f)
+            // luz larga em volta (ar ionizado brilhando): várias camadas finas empilhadas para a
+            // borda ficar macia, como um brilho desfocado, sem contorno duro
+            val glowLayers = floatArrayOf(3.8f, 3.0f, 2.3f, 1.7f, 1.2f, 0.8f)
+            for ((li, wk) in glowLayers.withIndex()) {
+                val reach = 1f - li * 0.06f
+                scope.drawPath(ribbon(wk, 0.75 + li * 0.08, upTo = reach), Brush.linearGradient(
+                    0f to ice.copy(alpha = 0.075f * shimmer * alpha), 0.3f to ice.copy(alpha = 0.05f * shimmer * alpha),
+                    0.6f to aurora.copy(alpha = 0.03f * alpha), 1f to Color.Transparent,
+                    start = head, end = at(reach)
+                ), blendMode = BlendMode.Plus)
+            }
+            // corpo do rastro: gelo, mais curto (também em camadas, borda macia)
+            for ((li, wk) in floatArrayOf(0.9f, 0.6f, 0.38f).withIndex()) {
+                val reach = 0.8f - li * 0.12f
+                scope.drawPath(ribbon(wk, 1.1 + li * 0.2, upTo = reach), Brush.linearGradient(
+                    0f to Color.White.copy(alpha = 0.32f * shimmer * alpha), 0.3f to ice.copy(alpha = 0.22f * shimmer * alpha), 1f to Color.Transparent,
+                    start = head, end = at(reach)
+                ), blendMode = BlendMode.Plus)
+            }
+            // miolo branco quente, curto e afiado
+            scope.drawPath(ribbon(0.2f, 1.6, upTo = 0.45f), Brush.linearGradient(
+                0f to Color.White.copy(alpha = alpha), 0.5f to Color.White.copy(alpha = 0.5f * alpha), 1f to Color.Transparent,
+                start = head, end = at(0.45f)
+            ), blendMode = BlendMode.Plus)
+            // fagulhas: soltam do rastro, ficam para trás, esfriam (branco → gelo → violeta) e apagam
+            for (i in 0 until 34) {
+                val life = ((t * 0.9f + i * 0.0294f) % 1f)
+                val born = t - life * 1.1f
                 if (born < SHOT1) continue
-                val idx = ((life * 0.55f + (i % 4) * 0.06f) * (pts.size - 1)).toInt().coerceIn(0, pts.size - 1)
-                val a = pts[idx]
-                val side = sin(i * 2.399f) * r * (0.8f + 2.2f * life)
-                val b = pts[min(pts.size - 1, idx + 1)]
+                val pos = ((life * 0.7f + (i % 5) * 0.035f) * (pts.size - 1)).toInt().coerceIn(0, pts.size - 2)
+                val a = pts[pos]
+                val b = pts[pos + 1]
                 var dx = b.x - a.x; var dy = b.y - a.y
                 val l = sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
                 dx /= l; dy /= l
-                val fall = life * life * r * 2.4f
+                val side = sin(i * 2.399f) * r * (0.4f + 2.6f * life)
+                val fall = life * life * r * 1.8f
                 val c = Offset(a.x - dy * side, a.y + dx * side + fall)
-                val tw = 0.55f + 0.45f * sin(t * 14f + i * 1.9f)
-                val sr = r * 0.85f * (1f - life) * tw
-                if (sr < 0.6f) continue
-                scope.drawPath(sparkle(c, sr, t * 1.3f + i, 0.16f), (if (i % 3 == 0) aurora else if (i % 3 == 1) ice else Color.White).copy(alpha = ((1f - life) * alpha).coerceIn(0f, 1f)))
+                val heat = 1f - life
+                val col = when {
+                    heat > 0.66f -> Color.White
+                    heat > 0.33f -> ice
+                    else -> aurora
+                }
+                val flick = 0.6f + 0.4f * sin(t * 21f + i * 1.9f)
+                val fa = (heat * heat * flick * alpha).coerceIn(0f, 1f)
+                val sr = max(0.5f * scope.density, r * 0.16f * (0.4f + heat))
+                // risquinho na direção do movimento (motion blur) + pontinho
+                scope.drawLine(col.copy(alpha = fa * 0.7f), c, Offset(c.x + dx * sr * 5f, c.y + dy * sr * 5f), sr * 0.9f, StrokeCap.Round, blendMode = BlendMode.Plus)
+                scope.drawCircle(col.copy(alpha = fa), sr, c, blendMode = BlendMode.Plus)
             }
         }
-        // cabeça: estrela grande fininha + estrela menor na diagonal + miolo
-        val spin = t * 0.7f
-        val pulse = 1f + 0.08f * sin(t * 9f)
-        scope.drawPath(sparkle(head, r * 4.4f * pulse, spin, 0.07f), ice.copy(alpha = 0.9f * alpha))
-        scope.drawPath(sparkle(head, r * 2.3f, spin + 0.785f, 0.12f), Color.White.copy(alpha = 0.75f * alpha))
-        scope.drawCircle(Color.White.copy(alpha = alpha), r * 0.62f, head)
-        scope.drawCircle(ice.copy(alpha = 0.6f * alpha), r * 0.62f, head, style = androidx.compose.ui.graphics.drawscope.Stroke(max(1f, r * 0.14f)))
+        drawStarHead(scope, head, r, t, alpha, ice, aurora)
     }
 
     private fun ellipse3(scope: DrawScope, cam: Cam, c: V3, radius: Float, brush: Brush) {

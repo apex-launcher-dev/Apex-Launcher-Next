@@ -61,6 +61,9 @@ object Logger : CoroutineScope {
         get() = AllSettings.launcherLogRetentionDays.getValue()
 
     private var currentLogFile: File? = null
+
+    /** Log que este processo está escrevendo agora. */
+    val activeLogFile: File? get() = currentLogFile
     private var logWriter: PrintWriter? = null
     private var inMemoryLogs: ByteArrayOutputStream? = null
 

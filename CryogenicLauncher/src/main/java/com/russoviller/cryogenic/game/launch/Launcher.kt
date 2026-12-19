@@ -399,6 +399,13 @@ abstract class Launcher(
         // Our spirv-cross is compiled shared, so it gets named shared.
         args.add("-Dorg.lwjgl.spvc.libname=spirv-cross-c-shared")
 
+        // SPIRV-Tools (org.lwjgl.util.shaderc.SPV, usado pelo Minecraft 26.4+ para validar shaders):
+        // o libshaderc do Android não exporta a API inteira; esta lib completa o que falta e
+        // depende do libshaderc.so para o resto (jni/spirv_tools_shim).
+        File(PathManager.DIR_NATIVE_LIB, "libcryo_spirv_tools.so").takeIf { it.isFile }?.let {
+            args.add("-Dorg.lwjgl.shaderc.spirv_tools.libname=${it.absolutePath}")
+        }
+
         // We don't have jemalloc for our LWJGL so set the allocator to system to avoid error logs
         args.add("-Dorg.lwjgl.system.allocator=system")
 
@@ -547,6 +554,10 @@ abstract class Launcher(
             map["DALVIK_JAVAVM"] = ZLBridge.getJavaVMPointer().toString()
             map["DALVIK_APPLICATION"] = ZLBridge.jObjectToString(GlobalContext.applicationContext)
             map["ALSOFT_DRIVERS"] = "opensl"
+            //lido pelo gancho de dlopen do LWJGL antes de abrir o libcryo_spirv_tools.so
+            if (::lwjglNativesDir.isInitialized) {
+                File(lwjglNativesDir, "libshaderc.so").takeIf { it.isFile }?.let { map["CRYO_SHADERC_LIB"] = it.absolutePath }
+            }
 
             if (AllSettings.dumpShaders.getValue()) map["LIBGL_VGPU_DUMP"] = "1"
             if (AllSettings.zinkPreferSystemDriver.getValue()) map["POJAV_ZINK_PREFER_SYSTEM_DRIVER"] = "1"

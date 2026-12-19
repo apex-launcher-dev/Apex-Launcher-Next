@@ -45,6 +45,9 @@ fun lwjglEvent(
 const val LAUNCHER_EVENT_SWITCH_IME = "launcher.event.switch_ime"
 /** 切换菜单 */
 const val LAUNCHER_EVENT_SWITCH_MENU = "launcher.event.switch_menu"
+
+/** Mouse especial (SPECIAL_MOUSE do Zalith 1/Pojav): liga/desliga o mouse virtual */
+const val LAUNCHER_EVENT_SWITCH_MOUSE = "launcher.event.switch_mouse"
 /** 控制虚拟鼠标滚轮上-长按一直触发 */
 const val LAUNCHER_EVENT_SCROLL_UP = "launcher.event.scroll_up"
 /** 控制虚拟鼠标滚轮上-单次点击 */
@@ -77,6 +80,7 @@ fun launcherEvent(
             when (eventKey) {
                 LAUNCHER_EVENT_SWITCH_IME -> onSwitchIME()
                 LAUNCHER_EVENT_SWITCH_MENU -> onSwitchMenu()
+                LAUNCHER_EVENT_SWITCH_MOUSE -> com.russoviller.cryogenic.ui.control.mouse.SpecialMouse.toggle()
                 LAUNCHER_EVENT_SCROLL_UP_SINGLE -> onSingleScrollUp()
                 LAUNCHER_EVENT_SCROLL_DOWN_SINGLE -> onSingleScrollDown()
             }

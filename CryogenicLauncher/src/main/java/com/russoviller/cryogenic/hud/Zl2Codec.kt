@@ -84,6 +84,7 @@ object Zl2Codec : HudCodec {
             "launcher_event" -> when (key) {
                 "launcher.event.switch_ime" -> HudAction.Keyboard
                 "launcher.event.switch_menu" -> HudAction.Menu
+                "launcher.event.switch_mouse" -> HudAction.MouseMode
                 "launcher.event.scroll_up" -> HudAction.Scroll(true, true)
                 "launcher.event.scroll_up.single" -> HudAction.Scroll(true)
                 "launcher.event.scroll_down" -> HudAction.Scroll(false, true)
@@ -113,7 +114,8 @@ object Zl2Codec : HudCodec {
             HudAction.Menu -> listOf(ev("launcher_event", "launcher.event.switch_menu"))
             is HudAction.Text -> listOf(ev("send_text", a.text))
             is HudAction.Layer -> a.ids.map { ev(when (a.mode) { 1 -> "show_layer"; 2 -> "hide_layer"; else -> "switch_layer" }, it) }
-            HudAction.MouseMode, HudAction.HideHud -> emptyList()
+            HudAction.MouseMode -> listOf(ev("launcher_event", "launcher.event.switch_mouse"))
+            HudAction.HideHud -> emptyList()
         }
     }
 

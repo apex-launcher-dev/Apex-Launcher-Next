@@ -56,7 +56,10 @@ class LiveFloatingWindowTest {
         assertTrue(all.any { it.text.toString() == "128" })
 
         window.showPreview(LiveChatMessage(1, "joaozinho", "salve russo!!"))
-        val preview = all.first { it.text.toString().contains("salve russo") }
+        // a prévia fica numa janela própria, que não recebe toques
+        val preview = window.previewView!!
+        assertTrue(preview.text.toString().contains("salve russo"))
+        assertTrue(preview.text.toString().contains("joaozinho"))
         assertEquals(View.VISIBLE, preview.visibility)
         window.showPreview(LiveChatMessage(2, "mari.pvp", "que pvp limpo"))
         // contador de comentários novos da pílula
@@ -73,6 +76,12 @@ class LiveFloatingWindowTest {
             Canvas(bmp).apply { drawColor(Color.parseColor("#3F7A3A")); root.draw(this) }
             File(d).mkdirs()
             File(d, "live_bubble_preview.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val pv = preview.parent as View
+            pv.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            pv.layout(0, 0, pv.measuredWidth, pv.measuredHeight)
+            val pb = Bitmap.createBitmap(pv.measuredWidth.coerceAtLeast(1), pv.measuredHeight.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            Canvas(pb).apply { drawColor(Color.parseColor("#3F7A3A")); pv.draw(this) }
+            File(d, "live_comment_preview.png").outputStream().use { pb.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
 
         ShadowLooper.idleMainLooper(7_000L, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -141,6 +150,57 @@ class LiveFloatingWindowTest {
             File(d).mkdirs()
             File(d, "live_panel_landscape.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+        window.hide()
+    }
+
+    @Test
+    fun stopAsksForConfirmation() {
+        ShadowSettings.setCanDrawOverlays(true)
+        val ctx = RuntimeEnvironment.getApplication()
+        var stopped = 0
+        val window = LiveFloatingWindow(ctx, object : LiveFloatingWindow.Actions by noop {
+            override fun stopLive() { stopped++ }
+        })
+        window.setTheme(LiveConfig.menuTheme(1))
+        window.show(85)
+        window.update(LiveFloatingWindow.State(status = LiveStatus.LIVE, startedAt = System.currentTimeMillis(), viewers = "12", hasMic = true, micVolume = 85, internalVolume = 40, chatState = TikTokLiveChat.STATE_OK))
+        val root = window.rootView!! as ViewGroup
+        val bubble = (root.getChildAt(1) as ViewGroup).getChildAt(0)
+        val t = SystemClock.uptimeMillis()
+        bubble.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 10f, 10f, 0))
+        bubble.dispatchTouchEvent(MotionEvent.obtain(t, t + 50, MotionEvent.ACTION_UP, 10f, 10f, 0))
+        window.updateChat(listOf(LiveChatMessage(1, "joaozinho", "salve russo!!"), LiveChatMessage(2, "mari.pvp", "que pvp limpo")))
+        layoutRoot(root)
+        // porcentagem dos volumes ao lado das barras
+        assertTrue(texts(root).any { it.text.toString() == "85%" })
+        assertTrue(texts(root).any { it.text.toString() == "40%" })
+
+        System.getProperty("cryo.previewDir")?.let { d ->
+            val bmp = Bitmap.createBitmap(root.measuredWidth.coerceAtLeast(1), root.measuredHeight.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            Canvas(bmp).apply { drawColor(Color.parseColor("#3F7A3A")); root.draw(this) }
+            File(d).mkdirs()
+            File(d, "live_panel_theme.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+
+        val stop = texts(root).first { it.text.toString() == ctx.getString(com.russoviller.cryogenic.R.string.cryo_live_stop) }
+        stop.performClick()
+        layoutRoot(root)
+        assertEquals("ainda não encerrou", 0, stopped)
+        val question = texts(root).first { it.text.toString() == ctx.getString(com.russoviller.cryogenic.R.string.cryo_live_stop_confirm) }
+        assertTrue(question.isShown)
+
+        System.getProperty("cryo.previewDir")?.let { d ->
+            val bmp = Bitmap.createBitmap(root.measuredWidth.coerceAtLeast(1), root.measuredHeight.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            Canvas(bmp).apply { drawColor(Color.parseColor("#3F7A3A")); root.draw(this) }
+            File(d, "live_panel_confirm.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+
+        texts(root).first { it.text.toString() == ctx.getString(com.russoviller.cryogenic.R.string.generic_cancel) }.performClick()
+        assertFalse(question.isShown)
+        assertEquals(0, stopped)
+        stop.performClick()
+        texts(root).first { it.text.toString() == ctx.getString(com.russoviller.cryogenic.R.string.cryo_live_stop_confirm_close) }.performClick()
+        assertEquals(1, stopped)
         window.hide()
     }
 }

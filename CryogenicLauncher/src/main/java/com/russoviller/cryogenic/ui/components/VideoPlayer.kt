@@ -67,7 +67,18 @@ fun VideoPlayer(
     @FloatRange(from = 0.0, to = 1.0) volume: Float = if (muted) 0.0f else 1.0f,
     resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
     refreshTrigger: Any? = null,
-    useSurfaceView: Boolean = false
+    useSurfaceView: Boolean = false,
+    /**
+     * Continua o vídeo de onde estava quando este player é recriado com a mesma chave (ex.: os
+     * wallpapers da tela inicial ao entrar/sair do modo descanso), em vez de voltar ao início.
+     */
+    resumeKey: String? = null,
+    /**
+     * Sincroniza a posição do vídeo com outro processo (tela inicial do Launcher <-> tela de
+     * carregamento do jogo): ao sair da tela grava onde parou; ao abrir/voltar continua dali se o
+     * outro lado gravou depois.
+     */
+    syncFile: java.io.File? = null
 ) {
     val context = LocalContext.current
     val player = remember {
@@ -111,8 +122,17 @@ fun VideoPlayer(
 
     LaunchedEffect(videoUri, refreshTrigger) {
         val mediaItem = MediaItem.fromUri(videoUri)
-        player.setMediaItem(mediaItem)
+        val start = syncFile?.let { VideoSync.read(it, videoUri, 0L) }
+            ?: resumeKey?.let { VideoResume.startPosition(it, player) }
+        if (start != null) player.setMediaItem(mediaItem, start) else player.setMediaItem(mediaItem)
         player.prepare()
+    }
+
+    if (resumeKey != null) {
+        DisposableEffect(player, resumeKey) {
+            VideoResume.attach(resumeKey, player)
+            onDispose { VideoResume.detach(resumeKey, player) }
+        }
     }
 
     LaunchedEffect(autoPlay) {
@@ -127,12 +147,12 @@ fun VideoPlayer(
     //(sem reativar/desativar a faixa de áudio a cada quadro)
     val currentVolume = androidx.compose.runtime.rememberUpdatedState(volume)
     LaunchedEffect(player) {
-        androidx.compose.runtime.snapshotFlow { CryoInterface2.audioScale.floatValue }
+        androidx.compose.runtime.snapshotFlow { CryoInterface2.audioScale.floatValue * CryoInterface2.roomDuck.floatValue }
             .collect { scale -> player.volume = currentVolume.value * scale }
     }
 
     LaunchedEffect(muted, volume) {
-        player.volume = volume * CryoInterface2.audioScale.floatValue
+        player.volume = volume * CryoInterface2.audioScale.floatValue * CryoInterface2.roomDuck.floatValue
         //Volume zero: não decodifica o áudio do vídeo (menos CPU e RAM).
         //Vale só o volume: o fundo do Launcher passa o volume sem mexer em "muted".
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
@@ -141,6 +161,7 @@ fun VideoPlayer(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
+    val syncState = remember { VideoSync.State() }
     val currentAutoPlayState = androidx.compose.runtime.rememberUpdatedState(autoPlay)
 
     //Se o decodificador der erro (ex.: o sistema tomou o decodificador de vídeo enquanto o jogo
@@ -181,11 +202,18 @@ fun VideoPlayer(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START, Lifecycle.Event.ON_RESUME -> {
+                    //o outro processo (jogo/Launcher) tocou o mesmo vídeo depois: continua de onde ele parou
+                    if (syncFile != null && player.mediaItemCount > 0) {
+                        VideoSync.read(syncFile, videoUri, syncState.lastWrite)?.let { player.seekTo(it) }
+                    }
                     //Volta do segundo plano: recria o decodificador e continua de onde parou
                     if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) {
                         player.prepare()
                     }
                     player.playWhenReady = currentAutoPlayState.value
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    if (syncFile != null) syncState.lastWrite = VideoSync.write(syncFile, videoUri, player)
                 }
                 Lifecycle.Event.ON_STOP -> {
                     //Em segundo plano (ex.: jogando) solta o decodificador de vídeo e o buffer,
@@ -226,4 +254,94 @@ fun VideoPlayer(
         factory = { playerView },
         modifier = modifier.fillMaxSize()
     )
+
+    //declarado por último: no descarte roda antes do stop() acima, com a posição ainda válida
+    if (syncFile != null) {
+        DisposableEffect(player, syncFile) {
+            onDispose { syncState.lastWrite = VideoSync.write(syncFile, videoUri, player) }
+        }
+    }
+}
+
+/**
+ * Posição dos vídeos com [VideoPlayer] resumeKey: guarda onde cada wallpaper estava quando o player
+ * saiu da tela, e quanto tempo passou desde então, para o novo player continuar no mesmo ponto
+ * do loop. Se ainda existe outro player vivo com a mesma chave (troca com animação), copia dele.
+ */
+private object VideoResume {
+    private class Saved(val position: Long, val duration: Long, val at: Long)
+
+    private val live = HashMap<String, MutableList<ExoPlayer>>()
+    private val saved = HashMap<String, Saved>()
+
+    fun startPosition(key: String, self: ExoPlayer): Long? {
+        live[key]?.firstOrNull { it !== self && it.playbackState == Player.STATE_READY }?.let {
+            return it.currentPosition
+        }
+        val entry = saved[key] ?: return null
+        val elapsed = (android.os.SystemClock.elapsedRealtime() - entry.at).coerceAtLeast(0L)
+        val position = entry.position + elapsed
+        return if (entry.duration > 0) position % entry.duration else entry.position
+    }
+
+    fun attach(key: String, player: ExoPlayer) {
+        live.getOrPut(key) { mutableListOf() }.add(player)
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) {
+                    player.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.let { durations[key] = it }
+                }
+            }
+        })
+    }
+
+    /** Duração conhecida de cada chave (depois de stop() o player pode não informar mais). */
+    private val durations = HashMap<String, Long>()
+
+    fun detach(key: String, player: ExoPlayer) {
+        val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 }
+            ?.also { durations[key] = it } ?: durations[key] ?: 0L
+        val position = player.currentPosition
+        if (player.mediaItemCount > 0 && (position > 0 || saved[key] == null)) {
+            saved[key] = Saved(position = position, duration = duration, at = android.os.SystemClock.elapsedRealtime())
+        }
+        live[key]?.let { list ->
+            list.remove(player)
+            if (list.isEmpty()) live.remove(key)
+        }
+    }
+}
+
+/**
+ * Posição do wallpaper compartilhada entre o Launcher e o processo do jogo por um arquivo pequeno
+ * (uri, posição, horário e quem gravou). Só vale para o mesmo vídeo.
+ */
+internal object VideoSync {
+    class State { var lastWrite = 0L }
+
+    fun write(file: java.io.File, uri: Uri, player: ExoPlayer): Long {
+        if (player.mediaItemCount == 0) return 0L
+        val now = System.currentTimeMillis()
+        runCatching {
+            file.parentFile?.mkdirs()
+            val tmp = java.io.File(file.parentFile, file.name + ".tmp")
+            tmp.writeText("$uri\n${player.currentPosition}\n$now\n${android.os.Process.myPid()}")
+            if (!tmp.renameTo(file)) {
+                file.writeText(tmp.readText())
+                tmp.delete()
+            }
+        }
+        return now
+    }
+
+    /** Posição gravada pelo OUTRO processo depois de [after]; null se não houver. */
+    fun read(file: java.io.File, uri: Uri, after: Long): Long? = runCatching {
+        if (!file.isFile) return@runCatching null
+        val lines = file.readLines()
+        if (lines.size < 4 || lines[0] != uri.toString()) return@runCatching null
+        val pos = lines[1].toLong()
+        val at = lines[2].toLong()
+        val pid = lines[3].toInt()
+        if (pid == android.os.Process.myPid() || at <= after) null else pos.coerceAtLeast(0L)
+    }.getOrNull()
 }

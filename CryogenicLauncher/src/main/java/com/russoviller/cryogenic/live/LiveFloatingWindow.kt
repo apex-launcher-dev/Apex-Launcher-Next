@@ -5,12 +5,14 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.provider.Settings
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.text.style.ImageSpan
 import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.view.Gravity
@@ -29,6 +31,11 @@ import com.russoviller.cryogenic.R
  * Botão flutuante da live quando o app não está na tela (igual ao menu da live do TikTok):
  * toca no botão para abrir o chat e os controles (microfone, volumes, bloquear tela, opacidade, encerrar).
  * Precisa da permissão "Sobrepor a outros apps"; sem ela não aparece.
+ *
+ * Desempenho durante o jogo:
+ * - a prévia dos comentários fica numa janela própria, de tamanho fixo e que não recebe toques
+ *   (o toque passa para o jogo por baixo dela, e uma mensagem nova não redimensiona janela nenhuma);
+ * - a opacidade é a da janela (o SurfaceFlinger aplica de graça), não a de cada view.
  */
 class LiveFloatingWindow(
     private val context: Context,
@@ -47,8 +54,11 @@ class LiveFloatingWindow(
     private val wm = context.getSystemService(WindowManager::class.java)
     private var root: FrameLayout? = null
     private var params: WindowManager.LayoutParams? = null
+    private var previewRoot: FrameLayout? = null
+    private var previewParams: WindowManager.LayoutParams? = null
     private var expanded = false
     private var opacity = 85
+    private var theme: LiveMenuTheme = LiveConfig.menuTheme(0)
 
     /** botão fechado: pílula compacta (foto, espectadores, comentários) igual ao da live do TikTok */
     private lateinit var bubble: LinearLayout
@@ -66,7 +76,7 @@ class LiveFloatingWindow(
     private val hidePreview = Runnable {
         if (root != null) {
             preview.visibility = View.GONE
-            relayout()
+            previewRoot?.visibility = View.GONE
         }
     }
     /** canto de cima/esquerda do botão na tela (o painel e a prévia se ajustam a partir dele) */
@@ -81,6 +91,13 @@ class LiveFloatingWindow(
     private lateinit var body: LinearLayout
     private lateinit var chatBox: FrameLayout
     private lateinit var controlsScroll: ScrollView
+    private lateinit var confirmBox: LinearLayout
+    private lateinit var minimizeButton: Button
+    private lateinit var openAppButton: Button
+    private lateinit var stopButton: Button
+    private lateinit var confirmCancel: Button
+    private lateinit var confirmClose: Button
+    private val seekRows = ArrayList<Pair<SeekBar, TextView>>()
     /** acompanha as mensagens novas; desliga quando o usuário sobe para ler as anteriores */
     private var stickToBottom = true
     private var lastChatId = -1L
@@ -112,14 +129,60 @@ class LiveFloatingWindow(
     @androidx.annotation.VisibleForTesting
     internal val rootView: View? get() = root
 
+    @androidx.annotation.VisibleForTesting
+    internal val previewView: TextView? get() = if (root != null) preview else null
+
     fun canShow(): Boolean = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(context)
 
     private fun dp(v: Float): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, context.resources.displayMetrics).toInt()
 
+    private fun withAlpha(color: Int, alpha: Int): Int = (color and 0x00FFFFFF) or (alpha.coerceIn(0, 255) shl 24)
+
+    /** cor clara um pouco misturada com branco (topo do gradiente do painel) */
+    private fun lighten(color: Int, amount: Float): Int {
+        val r = Color.red(color) + ((255 - Color.red(color)) * amount).toInt()
+        val g = Color.green(color) + ((255 - Color.green(color)) * amount).toInt()
+        val b = Color.blue(color) + ((255 - Color.blue(color)) * amount).toInt()
+        return Color.rgb(r, g, b)
+    }
+
+    private fun pill(color: Int, stroke: Int? = null, radius: Float = 999f): GradientDrawable = GradientDrawable().apply {
+        cornerRadius = dp(radius).toFloat().coerceAtMost(dp(60f).toFloat())
+        setColor(color)
+        stroke?.let { setStroke(dp(1f), it) }
+    }
+
+    private val tiktokIcon: Drawable? by lazy { context.getDrawable(R.drawable.ic_live_tiktok) }
+
+    /** Ícone do TikTok antes do nome: mostra que o comentário veio do TikTok. */
+    private fun appendTikTokIcon(sb: SpannableStringBuilder, sizeDp: Float) {
+        val icon = tiktokIcon?.constantState?.newDrawable()?.mutate() ?: return
+        val size = dp(sizeDp)
+        icon.setBounds(0, 0, size, size)
+        val start = sb.length
+        sb.append('￼')
+        val align = if (Build.VERSION.SDK_INT >= 29) ImageSpan.ALIGN_CENTER else ImageSpan.ALIGN_BASELINE
+        sb.setSpan(ImageSpan(icon, align), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.append(' ')
+    }
+
+    private fun appendMessage(sb: SpannableStringBuilder, m: LiveChatMessage, iconDp: Float) {
+        if (m.user.isNotEmpty()) {
+            appendTikTokIcon(sb, iconDp)
+            val start = sb.length
+            sb.append(m.user)
+            sb.setSpan(ForegroundColorSpan(theme.accent), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.setSpan(StyleSpan(Typeface.BOLD), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.append("  ")
+        }
+        sb.append(m.text)
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     fun show(initialOpacity: Int) {
         if (root != null || !canShow()) return
-        opacity = initialOpacity.coerceIn(30, 100)
+        opacity = initialOpacity.coerceIn(MIN_OPACITY, 100)
+        seekRows.clear()
         val frame = FrameLayout(context)
 
         avatarView = android.widget.ImageView(context).apply {
@@ -132,19 +195,21 @@ class LiveFloatingWindow(
             }
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#33FFFFFF")) }
             setImageBitmap(roundAvatar(avatar))
-            layoutParams = LinearLayout.LayoutParams(dp(26f), dp(26f))
+            layoutParams = LinearLayout.LayoutParams(dp(AVATAR_DP), dp(AVATAR_DP))
         }
         fun counter(icon: Int): TextView = TextView(context).apply {
             setTextColor(Color.WHITE)
             setTypeface(typeface, Typeface.BOLD)
-            textSize = 12f
+            textSize = 11f
             gravity = Gravity.CENTER_VERTICAL
             text = "0"
-            val d = context.getDrawable(icon)?.mutate()?.apply { setBounds(0, 0, dp(14f), dp(14f)) }
+            // largura mínima: o número mudar de 1 para 2 dígitos não redimensiona a janela
+            minWidth = dp(22f)
+            val d = context.getDrawable(icon)?.mutate()?.apply { setBounds(0, 0, dp(12f), dp(12f)) }
             setCompoundDrawables(d, null, null, null)
-            compoundDrawablePadding = dp(4f)
+            compoundDrawablePadding = dp(3f)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                marginStart = dp(9f)
+                marginStart = dp(6f)
             }
         }
         viewersText = counter(R.drawable.ic_live_viewer)
@@ -154,82 +219,70 @@ class LiveFloatingWindow(
             textSize = 12f
             visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                marginStart = dp(8f)
+                marginStart = dp(6f)
             }
         }
         bubble = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(5f), dp(5f), dp(11f), dp(5f))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(18f).toFloat()
-                setColor(Color.parseColor("#D9161A1F"))
-            }
+            setPadding(dp(4f), dp(4f), dp(9f), dp(4f))
             addView(avatarView)
             addView(viewersText)
             addView(commentsText)
             addView(lockText)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36f))
-        }
-
-        // prévia do último comentário (some depois de ~8 s), igual ao botão da live do TikTok
-        preview = TextView(context).apply {
-            setTextColor(Color.WHITE)
-            textSize = 12f
-            maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            maxWidth = dp(230f)
-            setPadding(dp(10f), dp(6f), dp(10f), dp(6f))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(14f).toFloat()
-                setColor(Color.parseColor("#E0101820"))
-            }
-            visibility = View.GONE
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(6f)
-            }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(BUBBLE_DP))
         }
         collapsedBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(bubble)
-            addView(preview)
+        }
+
+        // prévia do último comentário (some depois de ~8 s), igual ao botão da live do TikTok.
+        // Janela separada, que não recebe toques: o que estiver por baixo continua clicável.
+        preview = TextView(context).apply {
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(dp(12f), dp(7f), dp(12f), dp(7f))
+            visibility = View.GONE
+        }
+        val previewFrame = FrameLayout(context).apply {
+            visibility = View.GONE
+            addView(preview, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         }
 
         panel = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(18f).toFloat()
-                setColor(Color.parseColor("#F0101820"))
-                setStroke(dp(1f), Color.parseColor("#8869D2E7"))
-            }
+            setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
             layoutParams = FrameLayout.LayoutParams(dp(300f), FrameLayout.LayoutParams.WRAP_CONTENT)
             visibility = View.GONE
         }
         val header = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         statusText = TextView(context).apply {
             setTextColor(Color.WHITE)
-            textSize = 13f
+            textSize = 14f
             setTypeface(typeface, Typeface.BOLD)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val collapse = smallButton(context.getString(R.string.cryo_live_bubble_minimize)) { setExpanded(false) }
+        minimizeButton = smallButton(context.getString(R.string.cryo_live_bubble_minimize)) { setExpanded(false) }
         header.addView(statusText)
-        header.addView(collapse)
+        header.addView(minimizeButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(38f)))
         panel.addView(header)
 
         chatStateText = TextView(context).apply {
             setTextColor(Color.parseColor("#B3FFFFFF"))
             textSize = 11f
             visibility = View.GONE
-            setPadding(0, dp(2f), 0, dp(2f))
+            setPadding(0, dp(4f), 0, dp(2f))
         }
         panel.addView(chatStateText)
 
         chatText = TextView(context).apply {
             setTextColor(Color.WHITE)
             textSize = 13f
-            setPadding(0, dp(6f), dp(6f), dp(6f))
+            setLineSpacing(dp(3f).toFloat(), 1f)
+            setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
             // o texto cresceu (mensagem nova): desce junto se estava acompanhando o fim
             addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
                 if (stickToBottom) scrollChatToBottom()
@@ -250,11 +303,8 @@ class LiveFloatingWindow(
             setTextColor(Color.WHITE)
             textSize = 11f
             setTypeface(typeface, Typeface.BOLD)
-            setPadding(dp(10f), dp(4f), dp(10f), dp(4f))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(12f).toFloat()
-                setColor(Color.parseColor("#FE2C55"))
-            }
+            setPadding(dp(12f), dp(5f), dp(12f), dp(5f))
+            background = pill(Color.parseColor("#FE2C55"))
             visibility = View.GONE
             setOnClickListener {
                 stickToBottom = true
@@ -266,7 +316,7 @@ class LiveFloatingWindow(
             addView(chatScroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             addView(newMessages, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
                 gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                bottomMargin = dp(4f)
+                bottomMargin = dp(6f)
             })
         }
 
@@ -275,28 +325,28 @@ class LiveFloatingWindow(
         val row1 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         micButton = smallButton("") { actions.setMic(!state.mic) }
         privacyButton = smallButton("") { actions.setPrivacy(!state.privacy) }
-        row1.addView(micButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(4f) })
-        row1.addView(privacyButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(4f) })
+        row1.addView(micButton, LinearLayout.LayoutParams(0, dp(44f), 1f).apply { marginEnd = dp(5f) })
+        row1.addView(privacyButton, LinearLayout.LayoutParams(0, dp(44f), 1f).apply { marginStart = dp(5f) })
         controls.addView(row1)
 
-        micSeek = labeledSeek(controls, context.getString(R.string.cryo_live_mic_volume), 100) { actions.setMicVolume(it) }
-        internalSeek = labeledSeek(controls, context.getString(R.string.cryo_live_internal_volume), 100) { actions.setInternalVolume(it) }
-        labeledSeek(controls, context.getString(R.string.cryo_live_bubble_opacity), 70, opacity - 30) {
-            opacity = it + 30
+        micSeek = labeledSeek(controls, context.getString(R.string.cryo_live_mic_volume), 100, suffix = "%") { actions.setMicVolume(it) }
+        internalSeek = labeledSeek(controls, context.getString(R.string.cryo_live_internal_volume), 100, suffix = "%") { actions.setInternalVolume(it) }
+        labeledSeek(controls, context.getString(R.string.cryo_live_bubble_opacity), 100 - MIN_OPACITY, opacity - MIN_OPACITY, suffix = "%", offset = MIN_OPACITY) {
+            opacity = it + MIN_OPACITY
             applyOpacity()
             actions.saveOpacity(opacity)
         }
 
         val row2 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        row2.addView(smallButton(context.getString(R.string.cryo_live_bubble_open_app)) { actions.openApp() },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(4f) })
-        row2.addView(smallButton(context.getString(R.string.cryo_live_stop), Color.parseColor("#FE2C55")) { actions.stopLive() },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(4f) })
+        openAppButton = smallButton(context.getString(R.string.cryo_live_bubble_open_app)) { actions.openApp() }
+        stopButton = smallButton(context.getString(R.string.cryo_live_stop)) { showStopConfirm(true) }
+        row2.addView(openAppButton, LinearLayout.LayoutParams(0, dp(46f), 1f).apply { marginEnd = dp(5f) })
+        row2.addView(stopButton, LinearLayout.LayoutParams(0, dp(46f), 1f).apply { marginStart = dp(5f) })
         // afastado das barras: evita encerrar a live sem querer ao mexer na opacidade
         controls.addView(row2, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(16f); bottomMargin = dp(4f) })
+        ).apply { topMargin = dp(18f); bottomMargin = dp(4f) })
         controlsScroll = ScrollView(context).apply {
             isVerticalScrollBarEnabled = true
             addView(controls)
@@ -306,6 +356,33 @@ class LiveFloatingWindow(
         body.addView(chatBox)
         body.addView(controlsScroll)
         panel.addView(body)
+
+        // confirmação de encerrar: "Cancelar" à esquerda e "Fechar" à direita
+        confirmBox = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+            setPadding(dp(8f), dp(18f), dp(8f), dp(10f))
+        }
+        confirmBox.addView(TextView(context).apply {
+            text = context.getString(R.string.cryo_live_stop_confirm)
+            setTextColor(Color.WHITE)
+            textSize = 17f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        val confirmRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        confirmCancel = smallButton(context.getString(R.string.generic_cancel)) { showStopConfirm(false) }
+        confirmClose = smallButton(context.getString(R.string.cryo_live_stop_confirm_close)) {
+            showStopConfirm(false)
+            actions.stopLive()
+        }
+        confirmRow.addView(confirmCancel, LinearLayout.LayoutParams(0, dp(46f), 1f).apply { marginEnd = dp(6f) })
+        confirmRow.addView(confirmClose, LinearLayout.LayoutParams(0, dp(46f), 1f).apply { marginStart = dp(6f) })
+        confirmBox.addView(confirmRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(20f)
+        })
+        panel.addView(confirmBox, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         configurePanel()
 
         frame.addView(panel)
@@ -326,6 +403,18 @@ class LiveFloatingWindow(
         }
         anchorX = lp.x
         anchorY = lp.y
+
+        // prévia: tamanho fixo e sem toque (FLAG_NOT_TOUCHABLE)
+        val previewLp = WindowManager.LayoutParams(
+            dp(PREVIEW_W_DP),
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            type,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+        }
 
         // arrastar o botão; toque simples abre o painel
         var downX = 0f
@@ -372,9 +461,80 @@ class LiveFloatingWindow(
 
         root = frame
         params = lp
+        previewRoot = previewFrame
+        previewParams = previewLp
+        applyTheme()
         applyOpacity()
         runCatching { wm.addView(frame, lp) }.onFailure { root = null }
+        if (root != null) runCatching { wm.addView(previewFrame, previewLp) }.onFailure { previewRoot = null }
         render()
+        relayout()
+    }
+
+    /** Cor do menu escolhida nas opções da live (fundo e destaque). */
+    fun setTheme(newTheme: LiveMenuTheme) {
+        if (newTheme == theme) return
+        theme = newTheme
+        if (root == null) return
+        applyTheme()
+        render()
+        // nomes do chat na cor nova (com o painel fechado o texto é montado ao abrir)
+        if (expanded) pendingChat?.let { updateChat(it) }
+    }
+
+    private fun applyTheme() {
+        val bg = theme.background
+        val accent = theme.accent
+        bubble.background = pill(withAlpha(bg, 0xE6), withAlpha(accent, 0x66))
+        preview.background = GradientDrawable().apply {
+            cornerRadius = dp(16f).toFloat()
+            setColor(withAlpha(bg, 0xF2))
+            setStroke(dp(1f), withAlpha(accent, 0x55))
+        }
+        panel.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(withAlpha(lighten(bg, 0.10f), 0xF5), withAlpha(bg, 0xF5))
+        ).apply {
+            cornerRadius = dp(24f).toFloat()
+            setStroke(dp(1.5f), withAlpha(accent, 0x99))
+        }
+        chatBox.background = GradientDrawable().apply {
+            cornerRadius = dp(16f).toFloat()
+            setColor(Color.parseColor("#40000000"))
+            setStroke(dp(1f), withAlpha(accent, 0x33))
+        }
+        minimizeButton.background = pill(withAlpha(accent, 0x2E), withAlpha(accent, 0x66))
+        openAppButton.background = pill(withAlpha(accent, 0x26), withAlpha(accent, 0x88))
+        stopButton.background = pill(Color.parseColor("#FE2C55"))
+        confirmCancel.background = pill(withAlpha(accent, 0x26), withAlpha(accent, 0x88))
+        confirmClose.background = pill(Color.parseColor("#FE2C55"))
+        for ((seek, value) in seekRows) {
+            value.setTextColor(accent)
+            if (Build.VERSION.SDK_INT >= 21) {
+                seek.progressTintList = android.content.res.ColorStateList.valueOf(accent)
+                seek.thumbTintList = android.content.res.ColorStateList.valueOf(accent)
+                seek.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(withAlpha(Color.WHITE, 0x40))
+            }
+        }
+        styleToggles()
+    }
+
+    /** Microfone e bloquear tela: ligado = destaque cheio; desligado = contorno. */
+    private fun styleToggles() {
+        if (root == null) return
+        val accent = theme.accent
+        val micOn = state.mic && state.hasMic
+        micButton.background = if (micOn) pill(withAlpha(accent, 0x40), withAlpha(accent, 0xCC))
+        else pill(Color.parseColor("#33FE2C55"), Color.parseColor("#99FE2C55"))
+        privacyButton.background = if (state.privacy) pill(withAlpha(accent, 0x40), withAlpha(accent, 0xCC))
+        else pill(withAlpha(Color.WHITE, 0x14), withAlpha(Color.WHITE, 0x33))
+    }
+
+    private fun showStopConfirm(show: Boolean) {
+        if (root == null) return
+        confirmBox.visibility = if (show) View.VISIBLE else View.GONE
+        body.visibility = if (show) View.GONE else View.VISIBLE
+        chatStateText.visibility = if (show || chatStateText.text.isNullOrEmpty()) View.GONE else View.VISIBLE
         relayout()
     }
 
@@ -393,7 +553,7 @@ class LiveFloatingWindow(
         )
         val bubbleW = bubble.measuredWidth.coerceAtLeast(dp(40f))
         anchorX = anchorX.coerceIn(0, (screenW - bubbleW).coerceAtLeast(0))
-        anchorY = anchorY.coerceIn(0, (screenH - dp(40f)).coerceAtLeast(0))
+        anchorY = anchorY.coerceIn(0, (screenH - dp(BUBBLE_DP)).coerceAtLeast(0))
         val rightSide = anchorX + bubbleW / 2 > screenW / 2
         if (expanded) {
             configurePanel()
@@ -411,19 +571,27 @@ class LiveFloatingWindow(
             lp.x = if (docked < 0) -(bubbleW - peek) else screenW - peek
             lp.y = anchorY
         } else {
-            collapsedBox.gravity = if (rightSide) Gravity.END else Gravity.START
-            var width = bubbleW
-            if (preview.visibility == View.VISIBLE) {
-                preview.measure(
-                    View.MeasureSpec.makeMeasureSpec(dp(230f), View.MeasureSpec.AT_MOST),
-                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-                )
-                width = maxOf(bubbleW, preview.measuredWidth)
-            }
-            lp.x = if (rightSide) anchorX + bubbleW - width else anchorX
+            lp.x = anchorX
             lp.y = anchorY
         }
         runCatching { wm.updateViewLayout(r, lp) }
+        placePreview(bubbleW, rightSide)
+    }
+
+    /** Prévia abaixo do botão (ou acima, perto do fim da tela), do lado em que o botão está. */
+    private fun placePreview(bubbleW: Int, rightSide: Boolean) {
+        val pr = previewRoot ?: return
+        val plp = previewParams ?: return
+        val screenH = context.resources.displayMetrics.heightPixels
+        val w = dp(PREVIEW_W_DP)
+        val below = anchorY + dp(BUBBLE_DP) + dp(70f) < screenH
+        val x = if (rightSide) anchorX + bubbleW - w else anchorX
+        val y = if (below) anchorY + dp(BUBBLE_DP) + dp(6f) else (anchorY - dp(64f)).coerceAtLeast(0)
+        (preview.layoutParams as FrameLayout.LayoutParams).gravity = if (rightSide) Gravity.END else Gravity.START
+        if (plp.x == x && plp.y == y) return
+        plp.x = x
+        plp.y = y
+        if (pr.isAttachedToWindow) runCatching { wm.updateViewLayout(pr, plp) }
     }
 
     /**
@@ -436,19 +604,19 @@ class LiveFloatingWindow(
         val landscape = screenW > screenH
         val panelLp = panel.layoutParams as FrameLayout.LayoutParams
         if (landscape) {
-            val bodyH = (screenH - dp(72f)).coerceIn(dp(120f), dp(300f))
-            panelLp.width = minOf(dp(580f), screenW - dp(16f))
+            val bodyH = (screenH - dp(80f)).coerceIn(dp(120f), dp(300f))
+            panelLp.width = minOf(dp(600f), screenW - dp(16f))
             body.orientation = LinearLayout.HORIZONTAL
-            chatBox.layoutParams = LinearLayout.LayoutParams(0, bodyH, 1f)
-            controlsScroll.layoutParams = LinearLayout.LayoutParams(dp(240f), bodyH).apply { marginStart = dp(10f) }
+            chatBox.layoutParams = LinearLayout.LayoutParams(0, bodyH, 1f).apply { topMargin = dp(8f) }
+            controlsScroll.layoutParams = LinearLayout.LayoutParams(dp(250f), bodyH).apply { marginStart = dp(12f); topMargin = dp(8f) }
         } else {
-            panelLp.width = minOf(dp(320f), screenW - dp(16f))
+            panelLp.width = minOf(dp(330f), screenW - dp(16f))
             body.orientation = LinearLayout.VERTICAL
-            chatBox.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(220f))
+            chatBox.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(220f)).apply { topMargin = dp(8f) }
             controlsScroll.layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            )
+            ).apply { topMargin = dp(10f) }
         }
         panel.layoutParams = panelLp
     }
@@ -472,7 +640,7 @@ class LiveFloatingWindow(
         bubble.setPadding(dp(5f), dp(5f), if (full) dp(11f) else dp(5f), dp(5f))
         if (!full) {
             handler.removeCallbacks(hidePreview)
-            preview.visibility = View.GONE
+            hidePreview.run()
         } else {
             // volta um pouco para dentro da tela
             val screenW = context.resources.displayMetrics.widthPixels
@@ -488,22 +656,18 @@ class LiveFloatingWindow(
         commentsText.text = formatCount(unread)
         if (docked != 0) return
         val sb = SpannableStringBuilder()
-        if (message.user.isNotEmpty()) {
-            sb.append(message.user)
-            sb.setSpan(ForegroundColorSpan(Color.parseColor("#69D2E7")), 0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(StyleSpan(Typeface.BOLD), 0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.append("  ")
-        }
-        sb.append(message.text)
+        appendMessage(sb, message, 15f)
         preview.text = sb
         preview.visibility = View.VISIBLE
-        relayout()
+        previewRoot?.visibility = View.VISIBLE
         handler.removeCallbacks(hidePreview)
         handler.postDelayed(hidePreview, PREVIEW_MS)
     }
 
     fun hide() {
         handler.removeCallbacks(hidePreview)
+        previewRoot?.let { runCatching { wm.removeViewImmediate(it) } }
+        previewRoot = null
         root?.let { runCatching { wm.removeViewImmediate(it) } }
         root = null
         expanded = false
@@ -515,10 +679,12 @@ class LiveFloatingWindow(
         collapsedBox.visibility = if (value) View.GONE else View.VISIBLE
         if (value) {
             handler.removeCallbacks(hidePreview)
-            preview.visibility = View.GONE
+            hidePreview.run()
             // comentários vistos: zera o contador da pílula
             unread = 0
             commentsText.text = "0"
+        } else {
+            showStopConfirm(false)
         }
         relayout()
         if (value) {
@@ -535,8 +701,28 @@ class LiveFloatingWindow(
         if (root != null && expanded) render()
     }
 
+    /**
+     * Opacidade: só o botão fica transparente. A janela continua 100% opaca, porque janela flutuante
+     * quase transparente pode deixar de receber toques (o botão e o menu travavam com a opacidade no
+     * mínimo, até depois de reabrir a live). O menu aberto fica sempre bem visível para dar para mexer.
+     */
     private fun applyOpacity() {
-        root?.alpha = opacity / 100f
+        val a = opacity / 100f
+        params?.let { lp ->
+            if (lp.alpha != 1f) {
+                lp.alpha = 1f
+                root?.let { r -> if (r.isAttachedToWindow) runCatching { wm.updateViewLayout(r, lp) } }
+            }
+        }
+        if (root != null) {
+            collapsedBox.alpha = a
+            panel.alpha = maxOf(a, PANEL_MIN_ALPHA)
+        }
+        // a prévia passa o toque adiante: no Android 12+ isso só vale com a janela até 80% opaca
+        previewParams?.let { plp ->
+            plp.alpha = minOf(a, MAX_PASSTHROUGH_ALPHA)
+            previewRoot?.let { pr -> if (pr.isAttachedToWindow) runCatching { wm.updateViewLayout(pr, plp) } }
+        }
     }
 
     /** Foto do perfil do TikTok (vinda da página da live); null = ícone do app. */
@@ -548,7 +734,7 @@ class LiveFloatingWindow(
 
     /** Recorta a foto (ou o ícone do app) em círculo: funciona mesmo sem aceleração de hardware. */
     private fun roundAvatar(src: android.graphics.Bitmap?): android.graphics.Bitmap {
-        val size = dp(26f).coerceAtLeast(1)
+        val size = dp(AVATAR_DP).coerceAtLeast(1)
         val base = src ?: android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.ic_live_avatar_default)
             ?: android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
         val out = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
@@ -574,17 +760,11 @@ class LiveFloatingWindow(
             pendingChat = messages
             return
         }
+        pendingChat = messages
         val sb = SpannableStringBuilder()
         for (m in messages) {
             if (sb.isNotEmpty()) sb.append('\n')
-            if (m.user.isNotEmpty()) {
-                val start = sb.length
-                sb.append(m.user)
-                sb.setSpan(ForegroundColorSpan(Color.parseColor("#69D2E7")), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                sb.setSpan(StyleSpan(Typeface.BOLD), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                sb.append("  ")
-            }
-            sb.append(m.text)
+            appendMessage(sb, m, 16f)
         }
         if (sb.isEmpty()) sb.append(context.getString(R.string.cryo_live_chat_empty))
         val newestId = messages.lastOrNull()?.id ?: -1L
@@ -604,7 +784,13 @@ class LiveFloatingWindow(
         if (root == null) return
         val s = state
         statusText.text = when (s.status) {
-            LiveStatus.LIVE -> "● " + context.getString(R.string.cryo_live_status_live) + "  " + formatElapsed(s.startedAt)
+            LiveStatus.LIVE -> {
+                val sb = SpannableStringBuilder("● ")
+                sb.setSpan(ForegroundColorSpan(Color.parseColor("#FE2C55")), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                sb.append(context.getString(R.string.cryo_live_status_live)).append("  ").append(formatElapsed(s.startedAt))
+                if (s.viewers.isNotEmpty()) sb.append("  ·  👁 ").append(s.viewers)
+                sb
+            }
             LiveStatus.CONNECTING -> context.getString(R.string.cryo_live_status_connecting)
             LiveStatus.RECONNECTING -> context.getString(R.string.cryo_live_status_reconnecting)
             LiveStatus.ERROR -> context.getString(R.string.cryo_live_status_error)
@@ -622,60 +808,103 @@ class LiveFloatingWindow(
             else -> context.getString(R.string.cryo_live_chat_help)
         }
         chatStateText.text = if (chatLine.isNotEmpty() && s.chatDetail.isNotEmpty()) chatLine + "\n" + s.chatDetail else chatLine
-        chatStateText.visibility = if (chatLine.isEmpty()) View.GONE else View.VISIBLE
+        chatStateText.visibility = if (chatLine.isEmpty() || confirmBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         micButton.isEnabled = s.hasMic
+        micButton.alpha = if (s.hasMic) 1f else 0.5f
         micButton.text = context.getString(if (s.mic && s.hasMic) R.string.cryo_live_mic_on else R.string.cryo_live_mic_off)
         privacyButton.text = context.getString(if (s.privacy) R.string.cryo_live_privacy_on_short else R.string.cryo_live_privacy_off_short)
+        styleToggles()
         micSeek.isEnabled = s.hasMic
         if (!micSeek.isPressed) micSeek.progress = s.micVolume
         if (!internalSeek.isPressed) internalSeek.progress = s.internalVolume
         val oldViewers = viewersText.text.toString()
         viewersText.text = s.viewers.ifEmpty { "0" }
         lockText.visibility = if (s.privacy && docked == 0) View.VISIBLE else View.GONE
-        if (oldViewers != viewersText.text.toString()) relayout()
-        // status do painel aberto também mostra os espectadores
-        if (s.viewers.isNotEmpty() && s.status == LiveStatus.LIVE) statusText.append("  ·  👁 ${s.viewers}")
+        if (oldViewers != viewersText.text.toString() && !expanded) relayout()
     }
 
-    private fun smallButton(label: String, color: Int = Color.parseColor("#3369D2E7"), onClick: () -> Unit): Button =
+    private fun smallButton(label: String, onClick: () -> Unit): Button =
         Button(context).apply {
             text = label
             isAllCaps = false
-            textSize = 12f
+            textSize = 13f
+            setTypeface(typeface, Typeface.BOLD)
             setTextColor(Color.WHITE)
-            minHeight = dp(36f)
-            minimumHeight = dp(36f)
-            background = GradientDrawable().apply {
-                cornerRadius = dp(12f).toFloat()
-                setColor(color)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            minHeight = dp(38f)
+            minimumHeight = dp(38f)
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(dp(10f), 0, dp(10f), 0)
+            // texto longo (ex.: "🎙 Microphone on") diminui para caber no botão
+            if (Build.VERSION.SDK_INT >= 26) {
+                setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, TypedValue.COMPLEX_UNIT_SP)
             }
+            stateListAnimator = null
+            background = pill(Color.parseColor("#3369D2E7"))
             setOnClickListener { onClick() }
         }
 
-    private fun labeledSeek(parent: LinearLayout, label: String, max: Int, initial: Int = max, onChange: (Int) -> Unit): SeekBar {
-        parent.addView(TextView(context).apply {
+    /** Barra com o nome à esquerda e o valor (ex.: "85%") à direita, atualizado ao arrastar. */
+    private fun labeledSeek(
+        parent: LinearLayout,
+        label: String,
+        max: Int,
+        initial: Int = max,
+        suffix: String = "",
+        offset: Int = 0,
+        onChange: (Int) -> Unit
+    ): SeekBar {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4f), dp(10f), dp(4f), 0)
+        }
+        row.addView(TextView(context).apply {
             text = label
-            setTextColor(Color.parseColor("#CCFFFFFF"))
-            textSize = 11f
-            setPadding(0, dp(6f), 0, 0)
-        })
+            setTextColor(Color.parseColor("#DDFFFFFF"))
+            textSize = 12f
+            setTypeface(typeface, Typeface.BOLD)
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val value = TextView(context).apply {
+            text = "${initial + offset}$suffix"
+            textSize = 12f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(theme.accent)
+            gravity = Gravity.END
+            minWidth = dp(40f)
+        }
+        row.addView(value)
+        parent.addView(row)
         val seek = SeekBar(context).apply {
             this.max = max
             progress = initial
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    value.text = "${progress + offset}$suffix"
                     if (fromUser) onChange(progress)
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {}
                 override fun onStopTrackingTouch(seekBar: SeekBar?) {}
             })
         }
-        parent.addView(seek)
+        parent.addView(seek, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(32f)))
+        seekRows += seek to value
         return seek
     }
 
     companion object {
         private const val PREVIEW_MS = 8000L
+        private const val AVATAR_DP = 22f
+        private const val BUBBLE_DP = 30f
+        /** opacidade mínima do botão (abaixo disso some na tela) */
+        private const val MIN_OPACITY = 40
+        /** o menu aberto nunca fica mais transparente que isso */
+        private const val PANEL_MIN_ALPHA = 0.9f
+        private const val PREVIEW_W_DP = 260f
+        /** Android 12+: janela que deixa o toque passar precisa ter no máximo esta opacidade */
+        private const val MAX_PASSTHROUGH_ALPHA = 0.8f
 
         /** 1234 -> "1,2K" (igual ao contador do TikTok) */
         fun formatCount(n: Int): String = when {

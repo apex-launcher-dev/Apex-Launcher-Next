@@ -133,7 +133,9 @@ fun GameMenuSubscreen(
     onEditLayout: () -> Unit,
     onShowToast: (AndroidStringText, Int) -> Unit,
     controlLayout: com.russoviller.layer_controller.observable.ObservableControlLayout? = null,
-    version: com.russoviller.cryogenic.game.version.installed.Version? = null
+    version: com.russoviller.cryogenic.game.version.installed.Version? = null,
+    enableTerracotta: Boolean = false,
+    onOpenTerracottaMenu: () -> Unit = {}
 ) {
     val color = cardColor(false)
     val contentColor = onCardColor()
@@ -149,7 +151,7 @@ fun GameMenuSubscreen(
             CryoModsGamePanel(modifier = Modifier.fillMaxSize(), closeScreen = closeScreen)
         }),
         leftButtons = listOf(
-            XModeButton(R.drawable.ic_dashboard_filled, stringResource(R.string.cryo_xmode_controls), panel = {
+            XModeButton(R.drawable.ic_dashboard_filled, stringResource(R.string.cryo_xmode_controls), id = "cryo.controls", panel = {
                 CryoControlOverview(
                     modifier = Modifier.fillMaxSize(),
                     layout = controlLayout,
@@ -160,26 +162,26 @@ fun GameMenuSubscreen(
                     onEditLayout = onEditLayout
                 )
             }),
-            XModeButton(R.drawable.ic_mouse_filled, stringResource(R.string.cryo_xmode_mouse), panel = {
+            XModeButton(R.drawable.ic_mouse_filled, stringResource(R.string.cryo_xmode_mouse), id = "cryo.mouse", panel = {
                 ControlMouse(modifier = Modifier.fillMaxSize())
             }),
-            XModeButton(R.drawable.ic_touch_app_filled, stringResource(R.string.cryo_xmode_gestures), panel = {
+            XModeButton(R.drawable.ic_touch_app_filled, stringResource(R.string.cryo_xmode_gestures), id = "cryo.gestures", panel = {
                 ControlGesture(modifier = Modifier.fillMaxSize())
             }),
-            XModeButton(R.drawable.ic_mobile_rotate_filled, stringResource(R.string.cryo_xmode_gyroscope), panel = {
+            XModeButton(R.drawable.ic_mobile_rotate_filled, stringResource(R.string.cryo_xmode_gyroscope), id = "cryo.gyroscope", panel = {
                 ControlGyroscope(modifier = Modifier.fillMaxSize())
             }),
-            XModeButton(R.drawable.ic_keyboard_filled, stringResource(R.string.cryo_xmode_keyboard), onClick = {
+            XModeButton(R.drawable.ic_keyboard_filled, stringResource(R.string.cryo_xmode_keyboard), id = "cryo.keyboard", onClick = {
                 onSendKeycode()
                 closeScreen()
             }),
             //Atalho: mostrar/esconder camadas do HUD sem abrir o editor
-            XModeButton(R.drawable.ic_cryo_layers, stringResource(R.string.cryo_layers_title), panel = {
+            XModeButton(R.drawable.ic_cryo_layers, stringResource(R.string.cryo_layers_title), id = "cryo.layers", panel = {
                 CryoGameLayersPanel(modifier = Modifier.fillMaxSize(), layout = controlLayout)
             })
         ),
         rightButtons = listOf(
-            XModeButton(R.drawable.ic_video_settings, stringResource(R.string.cryo_xmode_resolution), panel = {
+            XModeButton(R.drawable.ic_video_settings, stringResource(R.string.cryo_xmode_resolution), id = "cryo.resolution", panel = {
                 ResolutionPanel(
                     modifier = Modifier.fillMaxSize(),
                     onRefreshWindowSize = onRefreshWindowSize,
@@ -187,14 +189,14 @@ fun GameMenuSubscreen(
                     contentColor = contentColor
                 )
             }),
-            XModeButton(R.drawable.ic_rocket_launch_filled, stringResource(R.string.cryo_xmode_performance), panel = {
+            XModeButton(R.drawable.ic_rocket_launch_filled, stringResource(R.string.cryo_xmode_performance), id = "cryo.performance", panel = {
                 PerformancePanel(
                     modifier = Modifier.fillMaxSize(),
                     color = color,
                     contentColor = contentColor
                 )
             }),
-            XModeButton(R.drawable.ic_cryo_menu, stringResource(R.string.cryo_xmode_floating_menu), active = AllSettings.showMenuBall.state, panel = {
+            XModeButton(R.drawable.ic_cryo_menu, stringResource(R.string.cryo_xmode_floating_menu), id = "cryo.floating_menu", active = AllSettings.showMenuBall.state, panel = {
                 FloatingMenuPanel(
                     modifier = Modifier.fillMaxSize(),
                     onShowToast = onShowToast,
@@ -202,12 +204,12 @@ fun GameMenuSubscreen(
                     contentColor = contentColor
                 )
             }),
-            XModeButton(R.drawable.ic_terminal_outlined, stringResource(R.string.cryo_xmode_log), onClick = {
+            XModeButton(R.drawable.ic_terminal_outlined, stringResource(R.string.cryo_xmode_log), id = "cryo.log", onClick = {
                 onSwitchLog()
                 closeScreen()
             }),
             //Painel da Live: TikTok (live) + Modo Streamer
-            XModeButton(R.drawable.ic_cryo_stream, stringResource(R.string.cryo_live_panel),
+            XModeButton(R.drawable.ic_cryo_stream, stringResource(R.string.cryo_live_panel), id = "cryo.live",
                 active = com.russoviller.cryogenic.live.LiveClient.active,
                 panel = {
                 com.russoviller.cryogenic.live.LivePanel(
@@ -225,17 +227,28 @@ fun GameMenuSubscreen(
             XModeButton(R.drawable.ic_music_note, stringResource(R.string.cryo_music_title), id = MUSIC_PANEL_ID, panel = {
                 CryoMusicPanel(modifier = Modifier.fillMaxSize())
             })
+        ) + (
+            //Multiplayer Terracotta: só quando ativado na tela de Multiplayer do launcher
+            if (enableTerracotta) listOf(
+                XModeButton(R.drawable.ic_cryo_multiplayer, stringResource(R.string.terracotta_menu), id = "cryo.multiplayer", onClick = {
+                    onOpenTerracottaMenu()
+                })
+            ) else emptyList()
         ),
         //segunda página da asa direita: instalar texturas e shaders sem sair do jogo
         rightPageButtons = listOf(
-            XModeButton(R.drawable.ic_cryo_texture, stringResource(R.string.cryo_assets_textures), panel = {
+            XModeButton(R.drawable.ic_cryo_texture, stringResource(R.string.cryo_assets_textures), id = "cryo.textures", panel = {
                 CryoAssetsPanel(classes = com.russoviller.cryogenic.game.download.assets.platform.PlatformClasses.RESOURCE_PACK, version = version)
             }),
-            XModeButton(R.drawable.ic_cryo_shader, stringResource(R.string.cryo_assets_shaders), panel = {
+            XModeButton(R.drawable.ic_cryo_shader, stringResource(R.string.cryo_assets_shaders), id = "cryo.shaders", panel = {
                 CryoAssetsPanel(classes = com.russoviller.cryogenic.game.download.assets.platform.PlatformClasses.SHADERS, version = version)
             }),
+            //schematics direto para a pasta schematics da versão aberta (Litematica)
+            XModeButton(R.drawable.ic_cryo_schematic, stringResource(R.string.cryo_schem_title), id = "cryo.schematics", wide = true, panel = {
+                com.russoviller.cryogenic.ui.screens.content.download.schematics.SchematicsBrowser(version = version, compact = true)
+            }),
             //mapa de biomas e estruturas da seed do mundo aberto
-            XModeButton(R.drawable.ic_public, stringResource(R.string.cryo_nav_chunkbase), wide = true, panel = {
+            XModeButton(R.drawable.ic_public, stringResource(R.string.cryo_nav_chunkbase), id = "cryo.chunkbase", wide = true, panel = {
                 com.russoviller.cryogenic.ui.screens.content.chunks.CryoChunkBaseGamePanel(version)
             })
         ) + (
@@ -244,6 +257,7 @@ fun GameMenuSubscreen(
                 XModeButton(
                     R.drawable.ic_cryo_pip,
                     stringResource(R.string.cryo_secondary_title),
+                    id = "cryo.secondary",
                     active = com.russoviller.cryogenic.game.secondary.SecondaryGame.phase != com.russoviller.cryogenic.game.secondary.SecondaryGame.Phase.IDLE,
                     panel = {
                         SecondaryVersionPanel(mainVersion = version, closeScreen = closeScreen)

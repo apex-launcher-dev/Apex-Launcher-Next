@@ -48,7 +48,7 @@ Apex Launcher combines the modern **Cryogenic Launcher** interface base (**Charc
   - **ChunkBase** (`cubiomes`) biome/structure finder & **Delete Chunks** world trimmer.
   - **HUD Systems:** Cryogenic, FCL, and PojaRush HUDs with dedicated editors.
   - **TikTok Live** (`RootEncoder`), **Streamer Mode** overlays, **Secondary Version** floating window, in-game music player, file manager, gamepad support, and full config export/import.
-- **Launcher Mods (`.cmod`):** Extensible launcher & in-game agents via CryoMod API 2 (see [`CryoMod-Tutorial.txt`](CryoMod-Tutorial.txt), [`cmod-sdk`](cmod-sdk)).
+- **Upstream Sync (`Cryogenic Launcher r2.0.1` / `f8a88ee`):** Includes **CryoMods API 4** (client-side `CryoBridge` menus & menu skins), **Hyoka** 3D AI assistant, **Terracotta** multiplayer, **Launcher Logs**, **Schematics** crash fixes, **Ely.by** DNS/timeout fix, **SDL 26.x** keyboard fix, and new themes (`Veneno`, `Ice Cream`, `Blood Moon`, `Love`). See [`CryoMod-Tutorial.txt`](CryoMod-Tutorial.txt) and [`cmod-sdk`](cmod-sdk).
 
 ### GPU Detection, ARM Mali PanVK & Launch Stability
 - **Built-in PanVK (`arm64-v8a`):** Bundles `libvulkan_panfrost.so` from [**`JimVulkan/mali-panvk`**](https://github.com/JimVulkan/mali-panvk) (Mesa 27.0.0 Vulkan 1.4) for **Bifrost**, **Valhall**, and **5th Gen** ARM Mali GPUs on Android 12+ via `liblinkerhook` and `/dev/mali0` (`PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`).

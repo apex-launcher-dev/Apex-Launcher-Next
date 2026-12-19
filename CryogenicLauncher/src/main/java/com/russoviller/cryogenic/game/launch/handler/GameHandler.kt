@@ -136,6 +136,7 @@ class GameHandler(
     }
 
     override fun onDestroy() {
+        com.russoviller.cryogenic.terracotta.Terracotta.setWaiting(false)
     }
 
     override fun onGraphicOutput() {

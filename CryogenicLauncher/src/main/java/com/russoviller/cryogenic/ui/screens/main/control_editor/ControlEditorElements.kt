@@ -210,6 +210,8 @@ fun EditorMenu(
         topLabel = stringResource(R.string.cryo_xmode_exit_editor),
         onTopAction = onExit,
         modeLabel = "CRYO-EDITOR",
+        //o editor de controles não usa as skins dos CryoMods
+        allowMods = false,
         leftButtons = listOf(
             XModeButton(R.drawable.ic_add, stringResource(R.string.cryo_xmode_add_button), enabled = isPreviewMode.not(), onClick = addNewButton),
             XModeButton(R.drawable.ic_sports_esports_filled, stringResource(R.string.cryo_xmode_add_joystick), enabled = isPreviewMode.not(), onClick = addNewJoystick),

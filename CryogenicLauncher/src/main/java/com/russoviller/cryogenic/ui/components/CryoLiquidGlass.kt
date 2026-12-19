@@ -59,18 +59,30 @@ object CryoBackdrop {
     var origin by mutableStateOf(Offset.Zero)
         private set
 
-    private var owner: Any? = null
+    /** Fontes gravando ao mesmo tempo (ex.: launcher atrás + editor de HUD em tela cheia): a mais nova manda. */
+    private class Source(val owner: Any, var layer: GraphicsLayer, var origin: Offset)
+    private val sources = ArrayList<Source>()
 
     internal fun publish(owner: Any, layer: GraphicsLayer, origin: Offset) {
-        this.owner = owner
-        if (this.layer !== layer) this.layer = layer
-        if (this.origin != origin) this.origin = origin
+        val entry = sources.firstOrNull { it.owner === owner }
+        if (entry == null) sources.add(Source(owner, layer, origin))
+        else { entry.layer = layer; entry.origin = origin }
+        //só a fonte mais nova aparece nos vidros; as de baixo só ficam guardadas
+        if (sources.last().owner === owner) apply(layer, origin)
     }
 
     internal fun withdraw(owner: Any) {
-        if (this.owner !== owner) return
-        this.owner = null
-        layer = null
+        val wasTop = sources.lastOrNull()?.owner === owner
+        sources.removeAll { it.owner === owner }
+        if (!wasTop) return
+        //ao fechar uma tela por cima, a lente volta para o fundo que estava por baixo
+        val top = sources.lastOrNull()
+        if (top == null) layer = null else apply(top.layer, top.origin)
+    }
+
+    private fun apply(layer: GraphicsLayer, origin: Offset) {
+        if (this.layer !== layer) this.layer = layer
+        if (this.origin != origin) this.origin = origin
     }
 
     /** Vidro líquido real ativo agora (Liquid Glass ligado, Android 13+ e fundo gravado). */
@@ -153,8 +165,22 @@ private class LensNode(var cornerRadius: Dp) : Modifier.Node(), DrawModifierNode
     /** Vidro dentro de outro vidro: o de fora já refrata o fundo, o de dentro não repete o efeito. */
     private var nested = false
 
+    /**
+     * Vidro numa janela separada (Dialog/Popup): o fundo gravado é o wallpaper puro, sem as telas por
+     * cima, então a lente mostrava um pedaço ampliado e nítido do wallpaper (parecia uma imagem
+     * dentro da janela). Nessas janelas o vidro fica só translúcido sobre o que está atrás.
+     */
+    private var otherWindow = false
+
     override fun onAttach() {
         nested = findNearestAncestor(this) != null
+        otherWindow = runCatching {
+            val view = currentValueOf(androidx.compose.ui.platform.LocalView)
+            var ctx: android.content.Context? = view.context
+            while (ctx is android.content.ContextWrapper && ctx !is android.app.Activity) ctx = ctx.baseContext
+            val decor = (ctx as? android.app.Activity)?.window?.decorView
+            decor != null && view.rootView !== decor
+        }.getOrDefault(false)
     }
 
     private var context: GraphicsContext? = null
@@ -214,7 +240,7 @@ private class LensNode(var cornerRadius: Dp) : Modifier.Node(), DrawModifierNode
     override fun ContentDrawScope.draw() {
         val backdrop = CryoBackdrop.layer
         val from = CryoBackdrop.origin
-        if (nested || backdrop == null || !CryoLiquid.on || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        if (nested || otherWindow || backdrop == null || !CryoLiquid.on || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             currentValueOf(LocalCryoLensOff)) {
             drawContent()
             return
@@ -261,6 +287,14 @@ private class LensNode(var cornerRadius: Dp) : Modifier.Node(), DrawModifierNode
         hasOrigin = false
     }
 }
+
+/**
+ * Efeito da lente do Liquid Glass para quem grava o próprio fundo (ex.: troca rápida de versão,
+ * que refrata a tela inicial em vez do wallpaper puro).
+ */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+internal fun cryoLensEffect(w: Int, h: Int, radius: Float, edge: Float, frost: Float): androidx.compose.ui.graphics.RenderEffect =
+    LensEffects.get(w, h, radius, edge, frost)
 
 /** Passo mínimo (dp) para a lente acompanhar um vidro em movimento durante a troca de página. */
 private const val LENS_STEP_DP = 12f
@@ -350,7 +384,10 @@ half4 main(float2 p) {
     half glow = half(rim * (lit * lit * 0.42 + back * back * 0.16));
     col.rgb = col.rgb + half3(glow) * col.a + half3(glow * 0.35);
     col.a = max(col.a, glow);
-    return col;
+    // fora do retângulo arredondado não desenha nada (borda suavizada em 1 px): sem isso os cantos
+    // mostravam um quadrado reto e bem transparente (fundo refratado + brilho da borda)
+    half cover = half(clamp(0.5 - d, 0.0, 1.0));
+    return col * cover;
 }
 """
 

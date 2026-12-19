@@ -193,11 +193,8 @@ object ControlManager {
                     //editado pelo jogador: guarda a versão dele
                     target.copyTo(getNewRandomFile(), overwrite = false)
                 }
-            } else if (installedHash.isNotEmpty()) {
-                //já tinha sido instalado e o jogador apagou: respeita, só registra a versão nova
-                mark.writeText(bundledHash)
-                return@runCatching
             }
+            //versão nova do HUD oficial: instala mesmo que a anterior tenha sido apagada
             val tmp = File(dir, "$OFFICIAL_HUD_FILE.tmp")
             tmp.writeBytes(bundled)
             //confere se o arquivo abre antes de colocar no lugar

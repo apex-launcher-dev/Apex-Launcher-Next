@@ -39,13 +39,19 @@ enum class ColorThemeType {
     APPLE,
     VOLCANIC,
     MARINE,
+    /** Sorvete (substitui o antigo Galáxia; o nome interno fica para manter a escolha salva) */
     GALAXY,
     VERDEJANTE,
     DESERT,
     /** Chocolate: marrom de chocolate ao leite/amargo com creme */
     CHOCOLATE,
     GOLD,
+    /** Amor (antigo Sakura; o nome interno fica para manter a escolha salva) */
     SAKURA,
+    /** Lua de Sangue: vermelho de sangue quase preto */
+    BLOOD_MOON,
+    /** Veneno: roxo/violeta de veneno, da predefinição enviada pelo RussoViller */
+    VENOM,
     SILVER,
     CUSTOM
 }

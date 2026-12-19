@@ -66,6 +66,14 @@ class EventViewModel : ViewModel() {
             /** [com.russoviller.cryogenic.game.launch.handler.AbstractHandler.onResume] */
             data object OnResume: Game
         }
+        sealed interface Terracotta : Event {
+            /** Pede a permissão de VPN */
+            data object RequestVPN : Terracotta
+            /** Atualiza o texto do estado da VPN */
+            data class VPNUpdateState(val stringRes: Int): Terracotta
+            /** Desliga a VPN */
+            data object StopVPN : Terracotta
+        }
         /** 启动游戏相关的事件 */
         sealed interface Launch : Event {
             /** 主菜单的启动游戏 */

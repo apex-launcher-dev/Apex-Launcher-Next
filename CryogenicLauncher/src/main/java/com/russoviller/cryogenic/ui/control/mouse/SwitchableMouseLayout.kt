@@ -89,7 +89,7 @@ fun SwitchableMouseLayout(
     enableMouseClick: Boolean = AllSettings.enableMouseClick.state,
     longPressTimeoutMillis: Long = AllSettings.mouseLongPressDelay.state.toLong(),
     requestPointerCapture: Boolean = !AllSettings.physicalMouseMode.state,
-    hideMouseInClickMode: Boolean = AllSettings.hideMouse.state,
+    hideMouseInClickModeSetting: Boolean = AllSettings.hideMouse.state,
     gamepadViewModel: GamepadViewModel? = null,
     onTouch: () -> Unit = {},
     onMouse: () -> Unit = {},
@@ -117,6 +117,8 @@ fun SwitchableMouseLayout(
     val screenHeight: Float = screenSize.height.toFloat()
     val centerPos = Offset(screenWidth / 2f, screenHeight / 2f)
 
+    //"mouse especial" do HUD também esconde o ponteiro
+    val hideMouseInClickMode = hideMouseInClickModeSetting || SpecialMouse.hidden
     val speedFactor = remember(cursorSensitivity) { cursorSensitivity / 100f }
     val gamepadCursorSpeedFactor = remember(gamepadCursorSensitivity) { 19f * (gamepadCursorSensitivity / 100f) }
     val gamepadCameraSpeedFactor = remember(gamepadCameraSensitivity) { 18f * (gamepadCameraSensitivity / 100f) }
@@ -152,7 +154,7 @@ fun SwitchableMouseLayout(
     fun updateMousePointer(show: Boolean) {
         showMousePointer = show
     }
-    LaunchedEffect(cursorMode, hideMouseInClickMode) {
+    LaunchedEffect(cursorMode, hideMouseInClickMode, controlMode) {
         updateMousePointer(
             show = if (cursorMode == CURSOR_ENABLED) {
                 when {

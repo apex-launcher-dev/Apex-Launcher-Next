@@ -71,4 +71,14 @@ class GameExitReportTest {
         assertEquals(GameExitReport.Kind.NATIVE_CRASH, GameExitReport.check(app)?.kind)
         assertTrue(log.readText().contains("native crash"))
     }
+
+    @Test
+    fun launcherKillAndRecentsSwipeAreNotCrashes() {
+        for (reason in listOf(ApplicationExitInfo.REASON_SIGNALED, ApplicationExitInfo.REASON_OTHER, ApplicationExitInfo.REASON_CRASH)) {
+            GameExitReport.markSessionStart(app, log)
+            exit(reason, System.currentTimeMillis() + 5_000)
+            assertNull("reason $reason", GameExitReport.check(app))
+        }
+        assertFalse(log.readText().contains("Cryogenic Launcher"))
+    }
 }

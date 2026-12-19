@@ -64,16 +64,14 @@ object GameExitReport {
             val kind = when (info.reason) {
                 ApplicationExitInfo.REASON_LOW_MEMORY -> Kind.LOW_MEMORY
                 ApplicationExitInfo.REASON_CRASH_NATIVE -> Kind.NATIVE_CRASH
-                ApplicationExitInfo.REASON_CRASH,
-                ApplicationExitInfo.REASON_SIGNALED,
-                ApplicationExitInfo.REASON_ANR,
-                ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
-                ApplicationExitInfo.REASON_INITIALIZATION_FAILURE,
-                ApplicationExitInfo.REASON_DEPENDENCY_DIED,
-                ApplicationExitInfo.REASON_OTHER,
-                ApplicationExitInfo.REASON_UNKNOWN -> Kind.OTHER
-                //EXIT_SELF (saída normal ou já tratada pela tela de erro), USER_REQUESTED, USER_STOPPED,
-                //PERMISSION_CHANGE, PACKAGE_UPDATED...: não é um fechamento inesperado
+                /*
+                 * Todo o resto não é um "fechamento sem explicação":
+                 * - SIGNALED/OTHER: o próprio Launcher encerra o processo do jogo ao sair da versão
+                 *   (Process.killProcess = sinal 9), e o Android usa OTHER ao tirar o app dos recentes;
+                 *   mostrar tela de crash aqui aparecia toda vez que o Launcher era reaberto;
+                 * - CRASH (exceção Java): já tem a tela de erro e o log do próprio jogo;
+                 * - EXIT_SELF, USER_REQUESTED, PACKAGE_UPDATED...: saídas normais.
+                 */
                 else -> return null
             }
             val reason = reasonName(info.reason)

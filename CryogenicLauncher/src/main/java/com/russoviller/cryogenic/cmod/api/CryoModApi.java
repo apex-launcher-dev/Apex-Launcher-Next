@@ -17,7 +17,7 @@ import java.util.List;
 public interface CryoModApi {
 
     /** Version of this API. A mod with a bigger "apiVersion" in cmod.json is not loaded. */
-    int API_VERSION = 3;
+    int API_VERSION = 4;
 
     /** API version of the installed Launcher. */
     int getApiVersion();

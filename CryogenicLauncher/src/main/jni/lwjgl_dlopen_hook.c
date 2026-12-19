@@ -15,6 +15,23 @@
 extern void* maybe_load_vulkan();
 
 /**
+ * O libcryo_spirv_tools.so (jni/spirv_tools_shim) depende do libshaderc.so do LWJGL pelo SONAME
+ * "libshaderc_shared.so". Esse arquivo fica na pasta de natives do LWJGL, fora do caminho de busca
+ * do linker; carregando o libshaderc.so antes (CRYO_SHADERC_LIB, caminho completo), a dependência
+ * é resolvida pela biblioteca já carregada, não importa se o jogo usa o shaderc antes ou depois.
+ */
+static void preload_shaderc_for_spirv_tools(const char* filename) {
+    const char* name = strrchr(filename, '/');
+    name = name ? name + 1 : filename;
+    if(strcmp(name, "libcryo_spirv_tools.so") != 0) return;
+    const char* shaderc = getenv("CRYO_SHADERC_LIB");
+    if(shaderc == NULL || *shaderc == '\0') return;
+    if(dlopen(shaderc, RTLD_NOW | RTLD_GLOBAL) == NULL) {
+        printf("LWJGL linkerhook: failed to preload %s: %s\n", shaderc, dlerror());
+    }
+}
+
+/**
  * Basically a verbatim implementation of ndlopen(), found at
  * https://github.com/PojavLauncherTeam/lwjgl3/blob/3.3.1/modules/lwjgl/core/src/generated/c/linux/org_lwjgl_system_linux_DynamicLinkLoader.c#L11
  * but with our own additions for stuff like vulkanmod.
@@ -39,6 +56,7 @@ static jlong ndlopen_bugfix(__attribute__((unused)) JNIEnv *env,
     // This method fixes the issue by being in libpojavexec, and thus being in the classloader namespace
 
     int mode = (int)jmode;
+    preload_shaderc_for_spirv_tools(filename);
     return (jlong) dlopen(filename, mode);
 }
 

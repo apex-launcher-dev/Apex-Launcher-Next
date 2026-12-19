@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone do kit de menus dos CryoMods (API 4) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,2.5C12.7,2.5 13.25,3.05 13.25,3.75V4.3C16.1,4.9 18,7.4 18,10.4V14.6L19.6,16.6C20.1,17.25 19.65,18.2 18.8,18.2H5.2C4.35,18.2 3.9,17.25 4.4,16.6L6,14.6V10.4C6,7.4 7.9,4.9 10.75,4.3V3.75C10.75,3.05 11.3,2.5 12,2.5Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M9.5,19.4H14.5C14.5,20.8 13.4,21.8 12,21.8C10.6,21.8 9.5,20.8 9.5,19.4Z" />
+</vector>

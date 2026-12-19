@@ -38,4 +38,8 @@ val COPY_LABEL_SAVE_SEED: String = "${BuildKeys.LAUNCHER_SHORT_NAME}_SAVE_SEED"
 /** 复制服务器IP */
 val COPY_LABEL_SERVER_IP: String = "${BuildKeys.LAUNCHER_SHORT_NAME}_SERVER_IP"
 
+/** Código de convite do Multiplayer Terracotta */
+val COPY_LABEL_TERRACOTTA_INVITE_CODE: String = "${BuildKeys.LAUNCHER_SHORT_NAME}_TERRACOTTA_INVITE_CODE"
 
+/** Endereço do servidor do Multiplayer Terracotta */
+val COPY_LABEL_TERRACOTTA_SERVER_ADDRESS: String = "${BuildKeys.LAUNCHER_SHORT_NAME}_TERRACOTTA_SERVER_ADDRESS"

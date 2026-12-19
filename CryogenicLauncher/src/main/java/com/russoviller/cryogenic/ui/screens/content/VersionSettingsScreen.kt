@@ -79,6 +79,8 @@ import com.russoviller.cryogenic.ui.screens.content.versions.SavesManagerScreen
 import com.russoviller.cryogenic.ui.screens.content.versions.ScreenshotsManagerScreen
 import com.russoviller.cryogenic.ui.screens.content.versions.ServerListScreen
 import com.russoviller.cryogenic.ui.screens.content.versions.SchematicsManagerScreen
+import com.russoviller.cryogenic.ui.screens.content.versions.YsmModelsManagerScreen
+import com.russoviller.cryogenic.ui.screens.content.versions.countYsmModels
 import com.russoviller.cryogenic.ui.screens.content.versions.ShadersManagerScreen
 import com.russoviller.cryogenic.ui.screens.content.versions.VersionConfigScreen
 import com.russoviller.cryogenic.ui.screens.content.versions.VersionOverViewScreen
@@ -174,6 +176,7 @@ private val settingItems = listOf(
     CategoryItem(NormalNavKey.Versions.SavesManager, { CategoryIcon(R.drawable.ic_public, R.string.saves_manage) }, R.string.saves_manage),
     CategoryItem(NormalNavKey.Versions.ScreenshotsManager, { CategoryIcon(R.drawable.ic_photo_library_outlined, R.string.screenshots_manage) }, R.string.screenshots_manage),
     CategoryItem(NormalNavKey.Versions.SchematicsManager, { CategoryIcon(R.drawable.ic_package_2_outlined, R.string.cryo_schematics) }, R.string.cryo_schematics),
+    CategoryItem(NormalNavKey.Versions.YsmModelsManager, { CategoryIcon(R.drawable.ic_person_outlined, R.string.cryo_ysm_models) }, R.string.cryo_ysm_models),
     CategoryItem(NormalNavKey.Versions.ServerList, { CategoryIcon(R.drawable.ic_dns_outlined, R.string.servers_list) }, R.string.servers_list, division = true),
 )
 
@@ -198,7 +201,8 @@ private fun countVersionFolders(version: Version): Map<TitledNavKey, Int> {
         },
         NormalNavKey.Versions.SchematicsManager to list("schematics").count {
             it.isFile && ext(it, ".litematic", ".schem", ".schematic", ".nbt")
-        }
+        },
+        NormalNavKey.Versions.YsmModelsManager to countYsmModels(gameDir)
     )
 }
 
@@ -211,11 +215,17 @@ private fun TabMenu(
     modifier: Modifier = Modifier
 ) {
     val ctx = rememberAnimatedContext(isVisible = isVisible)
-    //Quantidade de itens em cada pasta, recontada ao trocar de aba (ex.: depois de apagar mods)
+    //Quantidade de itens em cada pasta: recontada sozinha enquanto a tela está aberta, então o número
+    //muda logo depois de adicionar/remover um mod, textura, modelo YSM, esquema etc. (só listar
+    //as pastas, leve; o estado só muda, e redesenha, quando algum número mudou)
     var counts by remember(version) { mutableStateOf<Map<TitledNavKey, Int>>(emptyMap()) }
     LaunchedEffect(version, versionsScreenKey, isVisible) {
-        counts = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { countVersionFolders(version) }.getOrDefault(emptyMap())
+        while (true) {
+            counts = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { countVersionFolders(version) }.getOrDefault(counts)
+            }
+            if (!isVisible) break
+            kotlinx.coroutines.delay(1000)
         }
     }
     CryoTabStrip(
@@ -387,6 +397,16 @@ private fun NavigationUI(
                 }
                 entry<NormalNavKey.Versions.SchematicsManager> {
                     SchematicsManagerScreen(
+                        mainScreenKey = mainScreenKey,
+                        versionsScreenKey = versionsScreenKey,
+                        version = version,
+                        backToMainScreen = backToMainScreen,
+                        eventViewModel = eventViewModel,
+                        submitError = submitError
+                    )
+                }
+                entry<NormalNavKey.Versions.YsmModelsManager> {
+                    YsmModelsManagerScreen(
                         mainScreenKey = mainScreenKey,
                         versionsScreenKey = versionsScreenKey,
                         version = version,
