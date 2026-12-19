@@ -18,9 +18,19 @@
 ---
 
 > [!WARNING]
-> **Project Status: On Hiatus**
+> **⚠️ Project Status: Temporary Hiatus / Reduced Development**
 >
-> Development of Apex Launcher is temporarily on hiatus due to internal issues. Updates and releases will be very slow for the time being. Thank you for your patience and support.
+> Development of Apex Launcher is currently experiencing a temporary slowdown due to several ongoing responsibilities and internal commitments throughout December, including RP server management, funding matters, server administration, and other projects.
+>
+> **Apex Launcher is NOT discontinued or abandoned.**
+>
+> Updates and maintenance will continue, but releases may be infrequent and development will progress gradually until these responsibilities are resolved.
+>
+> Once everything is settled, development will return to a more active pace, with larger updates, major improvements, and the continuation of our long-term roadmap.
+>
+> Thank you for your patience, understanding, and continued support.
+>
+> — Apex Launcher Team 🍀
 
 ## About
 
